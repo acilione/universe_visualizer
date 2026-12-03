@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
-import { GAIA_DR3_HIPS } from '../src/gaia-manifest.js';
 const expect = playwrightExpect.configure({ timeout: 45000 });
 const base = (process.env.TEST_URL || 'http://localhost:5173').replace(/\/$/, '');
 const output = 'test-results/multi-constellations'; await mkdir(output, { recursive: true });
@@ -60,23 +59,13 @@ try{
   await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});
   held=0;ready=new Promise(resolve=>{releaseStars=resolve;});
   await page.setViewportSize({width:1280,height:900});
-  const service=GAIA_DR3_HIPS.baseUrl;let centre={ra:0,dec:0};
-  const properties=`creator_did = ivo://CDS/I/355/gaiadr3\ndataproduct_type = catalog\nhips_frame = equatorial\nhips_tile_format = tsv\nhips_cat_nrows = 1811709771\nhips_order_min = 1\nhips_order = 11\nhips_service_url = ${service}\n`;
-  const metadata='<VOTABLE><COOSYS system="ICRS" epoch="2016.0"/><RESOURCE><TABLE><FIELD name="Source" datatype="long"/>'+[['RAdeg','deg'],['DEdeg','deg'],['Gmag','mag'],['Plx','mas'],['e_Plx','mas'],['pmRA','mas/yr'],['pmDE','mas/yr']].map(([name,unit])=>`<FIELD name="${name}" datatype="double" unit="${unit}"/>`).join('')+'</TABLE></RESOURCE></VOTABLE>';
-  await context.route(service+'/**',route=>{
-    const url=route.request().url(),headers={'access-control-allow-origin':'*'};
-    if(url.endsWith('/properties'))return route.fulfill({status:200,headers,body:properties});
-    if(url.endsWith('/metadata.xml'))return route.fulfill({status:200,headers,contentType:'application/xml',body:metadata});
-    const body=[['Source','RAdeg','DEdeg','Gmag','Plx','e_Plx','pmRA','pmDE'],['9007199254740993',centre.ra,centre.dec,4.2,10,.1,0,0]].map(row=>row.join('\t')).join('\n');
-    return route.fulfill({status:200,headers,contentType:'text/tab-separated-values',body});
-  });
+
   await page.reload({waitUntil:'networkidle',timeout:90000});
   await expect(page.locator('.loading')).toBeHidden({timeout:90000});await page.waitForFunction(()=>window.testAtlas?.index===9);
   await page.locator('[data-action="constellations"]').first().click();
   await expect(page.locator('#constellation-results [data-constellation]')).toHaveCount(88);
   await page.locator('#modal [data-constellation="Ori"]').click();await expect.poll(()=>held).toBe(1);
   await page.keyboard.press('Escape');
-  centre=await page.evaluate(()=>{const direction=testAtlas.directionToGaia();return {ra:(Math.atan2(-direction.z,direction.x)*180/Math.PI+360)%360,dec:Math.asin(direction.y)*180/Math.PI};});
   await page.locator('.catalogue-view-switch [data-action="gaia-stream"]').click();
   await expect(page.locator('.app-shell')).toHaveClass(/gaia-stream-view/);
   await expect(page.locator('.catalogue-view-switch [data-action="atlas-view"]')).toBeEnabled();

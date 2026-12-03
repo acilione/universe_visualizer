@@ -76,7 +76,7 @@ On normal startup, the combined map is already active before catalogue data arri
 
 Star and nebula geometry is populated in bounded tasks that allow input and rendering to continue. The surrounding sky is allocated only when an immersive view needs it, and appears progressively without recentering the viewer. Existing layer and quality settings apply during loading; leaving the combined map cancels its unfinished geometry work.
 
-The separate **Gaia DR3 streamed sky** can be opened from **Catalogue sections** before headset entry. It keeps **Current map** selected in the chooser. This is a native J2016.0 angular survey: tracked looking and source selection work, while detailed angular zoom is available in the normal desktop sky view. A bounded set of progressive tiles is loaded from CDS; it is not a full spatial Gaia Galaxy. See [Gaia data access](DATA_GAIA_DR3.md) and the [full-catalogue study](GAIA_STREAMING_STUDY.md).
+Open **Gaia DR4** before headset entry and select **Current map**. The survey uses native ICRS directions at J2017.5. Tracked looking and source selection work on the angular sky. Desktop zoom loads regional tiles and narrow archive fields. [Gaia DR4 coverage and data access](DATA_GAIA_DR4.md)
 
 ## Animated map projection
 

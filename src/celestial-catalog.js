@@ -16,8 +16,8 @@ async function fallbackCatalogue(includeGaia){
   const data=await consumeSteps(celestialCatalogueSteps(...await fetchCelestialSnapshots()));
   if(!includeGaia)return data;
   const {mergeGaiaCatalog}=await import('./gaia-catalog.js');
-  const response=await fetch((import.meta.env?.BASE_URL||'/')+'catalog/gaia-dr3.json');
-  if(!response.ok)throw new Error(t('Gaia DR3 snapshot unavailable.','Snapshot Gaia DR3 non disponibile.'));
+  const response=await fetch((import.meta.env?.BASE_URL||'/')+'catalog/gaia-dr4/comparison.json');
+  if(!response.ok)throw new Error(t('Gaia DR4 snapshot unavailable.','Snapshot Gaia DR4 non disponibile.'));
   return mergeGaiaCatalog(data,await response.json());
 }
 function workerCatalogue(includeGaia){

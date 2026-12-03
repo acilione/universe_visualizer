@@ -1,12 +1,15 @@
 # Full Gaia catalogue access without a local mirror
 
+**3 December 2026 update.** The atlas now uses Gaia DR4. The study below records the DR3 architecture and service checks from October 2026. Current coverage, service limits and reproduction instructions are in the [DR4 implementation notes](DATA_GAIA_DR4.md).
+
+
 Research and endpoint checks: **25 October 2026**. This document separates the working DR3 streaming implementation from proposed extensions. Service metadata and availability can change; the client validates its release contract before loading tiles.
 
 ## Recommended approach and current implementation
 
 Use the public CDS progressive **catalogue** service to fetch source records for the current sky region, with a fixed browser memory and rendering budget. Keep the complete catalogue on the provider's servers. A separate Gaia angular survey avoids silently merging billions of source identities into the NASA catalogue.
 
-The implementation in this branch provides this first stage through [gaia-hips.js](src/gaia-hips.js), [gaia-stream-worker.js](src/gaia-stream-worker.js), and [gaia-streamed-sky.js](src/gaia-streamed-sky.js): view-dependent HEALPix tile loading, worker parsing, bounded caching, source selection, and progressive detail as the view narrows. It uses native **ICRS directions at epoch J2016.0**. The existing audited bright-source merge in [DATA_GAIA_DR3.md](DATA_GAIA_DR3.md) remains separate.
+The implementation in this branch provides this first stage through [gaia-hips.js](src/gaia-hips.js), [gaia-stream-worker.js](src/gaia-stream-worker.js), and [gaia-streamed-sky.js](src/gaia-streamed-sky.js): view-dependent HEALPix tile loading, worker parsing, bounded caching, source selection, and progressive detail as the view narrows. It uses native **ICRS directions at epoch J2016.0**. The existing audited bright-source merge in [DATA_GAIA_DR3.md](https://github.com/acilione/universe_visualizer/blob/4510e9e/DATA_GAIA_DR3.md) remains separate.
 
 A browser check on **19 November 2026** timed out at the HiPS metadata endpoint. The worker now also reads a local overview containing 3,842 native DR3 records with G ≤ 5.5 (493 KiB uncompressed). When HiPS is unavailable, a cone of radius 2° or less can query the same DR3 table at the Harvard VizieR mirror. Each response is limited to the 1,500 brightest rows and 1 MiB. The client cancels obsolete requests as the view changes. A live browser test rendered 1,500 sources near RA 83.82°, Dec −5.39° while HiPS was unavailable. [VizieR DR3 table](https://cdsarc.cds.unistra.fr/viz-bin/cat/I/355)
 

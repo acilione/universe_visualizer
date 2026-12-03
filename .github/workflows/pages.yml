@@ -40,6 +40,7 @@ jobs:
             exit 1
           fi
           npm run test:browser
+          npm run test:gaia-stream
         env:
           TEST_URL: http://localhost:5174/universe_visualizer/
       - name: Upload failure diagnostics

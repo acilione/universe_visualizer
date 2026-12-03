@@ -48,27 +48,27 @@ test('a NASA/Gaia match retains top-level NASA photometry and astrometry', () =>
     id: 'hip-1', name: 'HIP 1', bodyKind: 'catalog-star', nasaCatalogue: 'hipparcos',
     distanceLy: 12.5, distanceEstimate: true, mag: 0, magnitudeBand: 'V',
     parallaxMas: 0, raDeg: 0, decDeg: 0, positionEpoch: 2000, coordinateFrame: 'ICRS',
-    gaiaSourceId: '9007199254740993', gaiaData: { gMag: -1.2, raDeg: 12, decDeg: 13, referenceEpoch: 2016 },
+    gaiaSourceId: '9007199254740993', gaiaData: { gMag: -1.2, raDeg: 12, decDeg: 13, referenceEpoch: 2017.5 },
   });
   assert.equal(info.source, 'NASA HEASARC · Hipparcos');
   assert.equal(values(info)['App. magnitude (V)'], '0');
   assert.equal(values(info)['Distance estimate'], '≈ 12.5 ly');
   assert.equal(values(info).Parallax, '0 mas');
   assert.equal(values(info)['RA / Dec · ICRS'], '0° / 0° · J2000.0');
-  assert.ok(!JSON.stringify(info).includes('2016'));
+  assert.ok(!JSON.stringify(info).includes('2017.5'));
 });
 
 test('resolved Gaia sources retain exact identifiers, G photometry and native epoch without inventing distance', () => {
   const object = streamedGaiaObject({ sourceId: '9007199254740993', raDeg: 83.8, decDeg: -5.4,
-    refEpoch: 2016, gMag: -0.25, parallaxMas: -0.5, parallaxErrorMas: 0.1, ruwe: 1.1 });
+    refEpoch: 2017.5, gMag: -0.25, parallaxMas: -0.5, parallaxErrorMas: 0.1, ruwe: 1.1 });
   const info = hudObjectInfo(object);
-  assert.equal(info.id, 'gaia-dr3-9007199254740993');
-  assert.equal(info.name, 'Gaia DR3 9007199254740993');
-  assert.equal(info.source, 'ESA Gaia DR3 · CDS');
+  assert.equal(info.id, 'gaia-dr4-9007199254740993');
+  assert.equal(info.name, 'Gaia DR4 9007199254740993');
+  assert.equal(info.source, 'ESA Gaia DR4');
   assert.equal(values(info)['App. magnitude (G)'], '-0.25');
   assert.equal(values(info).Parallax, '-0.5 mas');
   assert.equal(values(info)['Distance / extent'], 'Distance unavailable');
-  assert.equal(values(info)['RA / Dec · ICRS / Gaia-CRF3'], '83.8° / -5.4° · J2016.0');
+  assert.equal(values(info)['RA / Dec · ICRS / Gaia-CRF4'], '83.8° / -5.4° · J2017.5');
 });
 
 test('nebula angular extent remains angular and an unknown magnitude band is not called V', () => {

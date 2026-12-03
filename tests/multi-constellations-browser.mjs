@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
-import { GAIA_DR3_HIPS } from '../src/gaia-manifest.js';
 
 const expect = playwrightExpect.configure({ timeout: 45000 });
 const base = (process.env.TEST_URL || process.env.ENGINE_TEST_URL || 'http://localhost:5173').replace(/\/$/, '');
@@ -21,17 +20,7 @@ await context.route('**/src/main.js*', async route => {
   await route.fulfill({ response, body: await response.text() + '\nObject.defineProperty(window,"testAtlas",{get:()=>universe});\n' });
 });
 await context.addInitScript(() => localStorage.setItem('aether.preferences', JSON.stringify({ quality: 'low', autoRotate: false, particles: false, labels: false })));
-const service = GAIA_DR3_HIPS.baseUrl;
-const properties = `creator_did = ivo://CDS/I/355/gaiadr3\ndataproduct_type = catalog\nhips_frame = equatorial\nhips_tile_format = tsv\nhips_cat_nrows = 1811709771\nhips_order_min = 1\nhips_order = 11\nhips_service_url = ${service}\n`;
-const metadata = '<VOTABLE><COOSYS system="ICRS" epoch="2016.0"/><RESOURCE><TABLE><FIELD name="Source" datatype="long"/>' + [['RAdeg','deg'],['DEdeg','deg'],['Gmag','mag'],['Plx','mas'],['e_Plx','mas'],['pmRA','mas/yr'],['pmDE','mas/yr']].map(([name,unit]) => `<FIELD name="${name}" datatype="double" unit="${unit}"/>`).join('') + '</TABLE></RESOURCE></VOTABLE>';
-let centre = { ra: 0, dec: 0 };
-await context.route(service + '/**', route => {
-  const url = route.request().url(), headers = { 'access-control-allow-origin': '*' };
-  if (url.endsWith('/properties')) return route.fulfill({ status: 200, headers, body: properties });
-  if (url.endsWith('/metadata.xml')) return route.fulfill({ status: 200, headers, contentType: 'application/xml', body: metadata });
-  const body = [['Source','RAdeg','DEdeg','Gmag','Plx','e_Plx','pmRA','pmDE'], ['9007199254740993',centre.ra,centre.dec,4.2,10,.1,0,0]].map(row => row.join('\t')).join('\n');
-  return route.fulfill({ status: 200, headers, contentType: 'text/tab-separated-values', body });
-});
+
 const option = id => page.locator(`#modal [data-constellation="${id}"]`);
 const remove = id => page.locator(`#modal #constellation-selection [data-remove-constellation="${id}"]`);
 const waitSet = async ids => {
@@ -125,7 +114,6 @@ try {
   await expect(page.locator('#modal #constellation-selection')).toContainText('Orione');
   await expect(page.locator('#modal [data-action="view-constellations"]')).toHaveText('Mostra mappa'); await done(); await settle();
   const beforeGaia = await snapshot();
-  centre = await page.evaluate(() => { const direction = testAtlas.directionToGaia(); return { ra: (Math.atan2(-direction.z, direction.x) * 180 / Math.PI + 360) % 360, dec: Math.asin(direction.y) * 180 / Math.PI }; });
   await page.locator('.catalogue-view-switch [data-action="gaia-stream"]').click();
   await expect(page.locator('.app-shell')).toHaveClass(/gaia-stream-view/);
   await expect(page.locator('.catalogue-view-switch [data-action="atlas-view"]')).toBeEnabled();

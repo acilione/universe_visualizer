@@ -13,8 +13,8 @@ self.onmessage=async({data})=>{
       catalogue=buildCelestialCatalogue(...snapshots);
       if(data.includeGaia){
         const {mergeGaiaCatalog}=await import('./gaia-catalog.js');
-        const response=await fetch(data.base+'catalog/gaia-dr3.json');
-        if(!response.ok)throw new Error(t('Gaia DR3 snapshot unavailable.','Snapshot Gaia DR3 non disponibile.'));
+        const response=await fetch(data.base+'catalog/gaia-dr4/comparison.json');
+        if(!response.ok)throw new Error(t('Gaia DR4 snapshot unavailable.','Snapshot Gaia DR4 non disponibile.'));
         catalogue=mergeGaiaCatalog(catalogue,await response.json());
       }
       // The receiver builds its own indices. Release worker records as each

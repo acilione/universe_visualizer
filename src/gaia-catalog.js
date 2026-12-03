@@ -1,13 +1,13 @@
 import { t, locale } from './i18n.js';
 
-export const GAIA_DR3_SOURCE = 'https://www.cosmos.esa.int/web/gaia/dr3';
-export const GAIA_DR3_DATA_MODEL = 'https://gea.esac.esa.int/archive/documentation/GDR3/Gaia_archive/chap_datamodel/sec_dm_main_source_catalogue/ssec_dm_gaia_source.html';
-export const GAIA_HIP_MATCH_SOURCE = 'https://gea.esac.esa.int/archive/documentation/GDR3/Gaia_archive/chap_datamodel/sec_dm_cross-matches/ssec_dm_hipparcos2_best_neighbour.html';
+export const GAIA_DR4_SOURCE = 'https://www.cosmos.esa.int/web/gaia/data-release-4';
+export const GAIA_DR4_DATA_MODEL = 'https://gea.esac.esa.int/archive/documentation/GDR4/';
+export const GAIA_HIP_MATCH_SOURCE = 'https://gaia.aip.de/metadata/gaiadr4/dr3_neighbourhood/';
 const RAD = Math.PI / 180;
 const MAS_TO_RAD = RAD / 3600000;
 const COLLISION_RADIUS_ARCSEC = 5;
-const CROSSMATCH_TABLE = 'gaiadr3.hipparcos2_best_neighbour';
-const SOURCE_TABLE = 'gaiadr3.gaia_source';
+const CROSSMATCH_TABLE = 'gaiadr4.dr3_neighbourhood';
+const SOURCE_TABLE = 'gaiadr4.gaia_source';
 const validPosition = row => Number.isFinite(row.raDeg) && row.raDeg >= 0 && row.raDeg < 360 && Number.isFinite(row.decDeg) && Math.abs(row.decDeg) <= 90;
 const finite = value => Number.isFinite(value) ? value : null;
 const format = value => value.toLocaleString(locale(), { maximumFractionDigits: 3 });
@@ -23,9 +23,9 @@ export function gaiaSourceId(value) {
 // ICRS stays ICRS: this propagates the observation epoch, not an equinox rotation.
 // Gaia pmra is mu_alpha * cos(delta), so the tangent-vector update remains finite
 // at the poles. It is a first-order angular propagation, without perspective
-// acceleration or covariance propagation; the native J2016 values are retained.
+// acceleration or covariance propagation; the native J2017.5 values are retained.
 export function propagateGaia(row, targetEpoch = 2000) {
-  const nativeEpoch = Number.isFinite(row.refEpoch) ? row.refEpoch : 2016;
+  const nativeEpoch = Number.isFinite(row.refEpoch) ? row.refEpoch : 2017.5;
   if (!validPosition(row) || !Number.isFinite(targetEpoch) || !Number.isFinite(row.pmRaMasYr) || !Number.isFinite(row.pmDecMasYr)) {
     return { raDeg: row.raDeg, decDeg: row.decDeg, positionEpoch: nativeEpoch, positionPropagated: false };
   }
@@ -68,44 +68,44 @@ function collisionIndex(stars) {
   };
 }
 
-function aliasesFor(row) { return [`Gaia DR3 ${row.sourceId}`, row.sourceId]; }
+function aliasesFor(row) { return [`Gaia DR4 ${row.sourceId}`, row.sourceId]; }
 const normalized = value => value.toLowerCase().replace(/([a-z])([0-9])/g, '$1 $2').replace(/([0-9])([a-z])/g, '$1 $2').replace(/[^a-z0-9.+-]+/g, ' ').trim().replace(/\s+/g, ' ');
 function nativeData(row) {
-  return { ...row, hipMatches: row.hipMatches.map(match => ({ ...match })), source: GAIA_DR3_SOURCE, sourceTable: SOURCE_TABLE,
-    coordinateFrame: 'ICRS / Gaia-CRF3', referenceEpoch: row.refEpoch ?? 2016 };
+  return { ...row, hipMatches: row.hipMatches.map(match => ({ ...match })), source: GAIA_DR4_SOURCE, sourceTable: SOURCE_TABLE,
+    coordinateFrame: 'ICRS / Gaia-CRF4', referenceEpoch: row.refEpoch ?? 2017.5 };
 }
 function newGaiaStar(row, position) {
-  const name = `Gaia DR3 ${row.sourceId}`, aliases = aliasesFor(row);
-  const reliableParallax = row.parallaxMas > 0 && row.parallaxErrorMas > 0 && row.parallaxErrorMas / row.parallaxMas <= .2 && Number.isFinite(row.ruwe) && row.ruwe <= 1.4;
+  const name = `Gaia DR4 ${row.sourceId}`, aliases = aliasesFor(row);
+  const reliableParallax = row.unreliableAstrometry === 0 && row.parallaxMas > 0 && row.parallaxErrorMas > 0 && row.parallaxErrorMas / row.parallaxMas <= .2 && Number.isFinite(row.ruwe) && row.ruwe <= 1.4;
   const distanceLy = reliableParallax ? 3261.563777 / row.parallaxMas : null;
-  return { id: 'gaia-dr3-' + row.sourceId, name, englishName: name, italianName: name, aliases,
-    bodyKind: 'catalog-star', catalogue: 'gaia-dr3', catalogueProvider: 'ESA Gaia DR3', gaiaCatalogue: 'dr3', type: t('Star', 'Stella'), measured: true,
+  return { id: 'gaia-dr4-' + row.sourceId, name, englishName: name, italianName: name, aliases,
+    bodyKind: 'catalog-star', catalogue: 'gaia-dr4', catalogueProvider: 'ESA Gaia DR4', gaiaCatalogue: 'dr4', type: t('Gaia source', 'Sorgente Gaia'), measured: true,
     hip: null, hd: null, hr: null, spectralType: null,
-    ...position, coordinateFrame: 'ICRS / Gaia-CRF3', gaiaSourceId: row.sourceId, gaiaData: nativeData(row), gaiaMatchStatus: 'gaia-only',
-    mag: finite(row.gMag), magnitudeBand: 'G', magnitudeCatalogue: 'gaia-dr3', colorIndex: null,
+    ...position, coordinateFrame: 'ICRS / Gaia-CRF4', gaiaSourceId: row.sourceId, gaiaData: nativeData(row), gaiaMatchStatus: 'gaia-only',
+    mag: finite(row.gMag), magnitudeBand: 'G', magnitudeCatalogue: 'gaia-dr4', colorIndex: null,
     parallaxMas: finite(row.parallaxMas), parallaxErrorMas: finite(row.parallaxErrorMas), parallaxKind: 'trigonometric',
-    distanceLy, distanceEstimate: reliableParallax, distanceCatalogue: 'gaia-dr3',
+    distanceLy, distanceEstimate: reliableParallax, distanceCatalogue: 'gaia-dr4',
     pmRaMasYr: finite(row.pmRaMasYr), pmDecMasYr: finite(row.pmDecMasYr),
-    radialVelocityKmS: finite(row.radialVelocityKmS), radialVelocityCatalogue: 'gaia-dr3',
-    source: GAIA_DR3_SOURCE, sources: [GAIA_DR3_SOURCE, GAIA_DR3_DATA_MODEL],
+    radialVelocityKmS: finite(row.radialVelocityKmS), radialVelocityCatalogue: 'gaia-dr4',
+    source: GAIA_DR4_SOURCE, sources: [GAIA_DR4_SOURCE, GAIA_DR4_DATA_MODEL],
     distance: distanceLy === null ? t('Distance unavailable', 'Distanza non disponibile') : t(`~ ${format(distanceLy)} ly (inverse-parallax estimate)`, `~ ${format(distanceLy)} a.l. (stima da parallasse inversa)`),
-    detail: t('ESA Gaia DR3 source from the experimental bright-source subset. G-band photometry; native astrometry at J2016.0.', 'Sorgente ESA Gaia DR3 dal sottoinsieme sperimentale di sorgenti luminose. Fotometria in banda G; astrometria originale a J2016.0.'),
+    detail: t('ESA Gaia DR4 source from the experimental bright-source subset. G-band photometry; native astrometry at J2017.5.', 'Sorgente ESA Gaia DR4 dal sottoinsieme sperimentale di sorgenti luminose. Fotometria in banda G; astrometria originale a J2017.5.'),
     positionNote: position.positionPropagated
       ? t('ICRS direction propagated to J2000 with a first-order proper-motion model; radial distance is not represented.', 'Direzione ICRS propagata a J2000 con un modello del primo ordine del moto proprio; la distanza radiale non \u00e8 rappresentata.')
-      : t('Native ICRS direction at J2016.0; proper motion is unavailable. Radial distance is not represented.', 'Direzione ICRS originale a J2016.0; moto proprio non disponibile. La distanza radiale non \u00e8 rappresentata.'),
-    searchText: normalized([name, ...aliases, 'Gaia DR3 star'].join(' ')),
+      : t('Native ICRS direction at J2017.5; proper motion is unavailable. Radial distance is not represented.', 'Direzione ICRS originale a J2017.5; moto proprio non disponibile. La distanza radiale non \u00e8 rappresentata.'),
+    searchText: normalized([name, ...aliases, 'Gaia DR4 star'].join(' ')),
   };
 }
 
 /**
- * Add a bounded, explicitly sourced DR3 snapshot to the existing NASA catalogue.
+ * Add a bounded, explicitly sourced DR4 snapshot to the existing NASA catalogue.
  * NASA records keep their IDs, positions, magnitudes, epochs and measurements.
  * Only verified, reciprocal one-to-one official HIP matches enrich a NASA row.
  * Uncertain matches stay in gaiaAmbiguousRecords and are not rendered twice.
  */
 export function mergeGaiaCatalog(nasaData, snapshot) {
   if (snapshot?.metadata?.sourceTable !== SOURCE_TABLE || snapshot?.metadata?.crossmatchTable !== CROSSMATCH_TABLE || !Array.isArray(snapshot.stars)) {
-    throw new TypeError('A Gaia DR3 snapshot with official source and Hipparcos-2 crossmatch provenance is required.');
+    throw new TypeError('A Gaia DR4 snapshot with official source and Hipparcos-2 crossmatch provenance is required.');
   }
   const sourceRows = new Map(), reverseHip = new Map();
   let repeatedRowCount = 0;
@@ -121,7 +121,7 @@ export function mergeGaiaCatalog(nasaData, snapshot) {
       const ids = reverseHip.get(match.hip) || new Set(); ids.add(id); reverseHip.set(match.hip, ids);
     }
   }
-  const nasaStars = nasaData.stars.filter(star => star.catalogue !== 'gaia-dr3');
+  const nasaStars = nasaData.stars.filter(star => star.catalogue !== 'gaia-dr4');
   const starsById = new Map(nasaStars.map(star => [star.id, star]));
   const nasaByHip = new Map();
   for (const star of nasaStars) if (Number.isInteger(star.hip)) {
@@ -135,9 +135,9 @@ export function mergeGaiaCatalog(nasaData, snapshot) {
     const hipMatches = row.hipMatches;
     if (rows.length > 1) reasons.push('conflicting-source-records');
     if (row.inQsoCandidates === true || row.inGalaxyCandidates === true) reasons.push('extragalactic-candidate');
-    if (row.duplicatedSource === true) reasons.push('duplicated-source-quality-flag');
-    else if (row.duplicatedSource !== false) reasons.push('missing-duplicated-source-quality');
-    if (row.refEpoch !== 2016) reasons.push('unexpected-native-epoch');
+    if (row.bridgeAmbiguous !== false) reasons.push('ambiguous-release-bridge');
+    if (row.blended !== 0 || row.unreliableAstrometry === 1) reasons.push('flagged-dr4-measurement');
+    if (row.refEpoch !== 2017.5) reasons.push('unexpected-native-epoch');
     if (hipMatches.length > 1) reasons.push('multiple-hipparcos-matches');
     for (const match of rows.flatMap(record => record.hipMatches)) {
       for (const star of nasaByHip.get(match.hip) || []) candidateNasaIds.add(star.id);
@@ -168,7 +168,7 @@ export function mergeGaiaCatalog(nasaData, snapshot) {
     if (nasaMatch) {
       const aliases = [...new Set([...(nasaMatch.aliases || []), ...aliasesFor(row)])];
       const enriched = { ...nasaMatch, aliases, gaiaSourceId: sourceId, gaiaData: nativeData(row), gaiaMatchStatus: 'official-hipparcos-match',
-        sources: [...new Set([...(nasaMatch.sources || [nasaMatch.source]).filter(Boolean), GAIA_DR3_SOURCE, GAIA_HIP_MATCH_SOURCE])],
+        sources: [...new Set([...(nasaMatch.sources || [nasaMatch.source]).filter(Boolean), GAIA_DR4_SOURCE, GAIA_HIP_MATCH_SOURCE])],
         searchText: [nasaMatch.searchText || normalized(nasaMatch.name || ''), normalized(aliasesFor(row).join(' '))].join(' ') };
       starsById.set(nasaMatch.id, enriched); gaiaBySourceId.set(sourceId, enriched); matchedCount++;
     } else {
@@ -178,10 +178,10 @@ export function mergeGaiaCatalog(nasaData, snapshot) {
   const stars = [...starsById.values(), ...added].sort((a, b) => (a.mag ?? Infinity) - (b.mag ?? Infinity));
   const nebulae = nasaData.nebulae || [], objects = [...stars, ...nebulae];
   const byId = new Map(objects.map(object => [object.id, object]));
-  for (const [sourceId, object] of gaiaBySourceId) byId.set('gaia-dr3-' + sourceId, object);
+  for (const [sourceId, object] of gaiaBySourceId) byId.set('gaia-dr4-' + sourceId, object);
   return { ...nasaData, stars, nebulae, objects, byId,
     byHip: new Map(stars.filter(star => star.hip).map(star => [star.hip, star])), gaiaBySourceId, gaiaAmbiguousRecords: quarantined,
-    metadata: { ...nasaData.metadata, starCount: stars.length, gaiaDr3: { ...snapshot.metadata, matching: {
+    metadata: { ...nasaData.metadata, starCount: stars.length, gaiaDr4: { ...snapshot.metadata, matching: {
       snapshotRowCount: snapshot.stars.length, uniqueSourceCount: sourceRows.size, matchedCount, addedCount: added.length,
       quarantinedCount: quarantined.length, repeatedRowCount, reasonCounts, collisionRadiusArcsec: COLLISION_RADIUS_ARCSEC,
       policy: 'Official reciprocal one-to-one Hipparcos-2 associations only; uncertain matches and positional overlaps are retained as evidence but omitted from rendering.',

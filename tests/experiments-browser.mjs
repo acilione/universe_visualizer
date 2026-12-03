@@ -26,7 +26,7 @@ try {
       atlas.enterPreview({ layout: 'room' });
       atlas.scene.updateMatrixWorld(true);
       const root = atlas.mapRoot.matrixWorld.elements.slice();
-      atlas.focusObject(data.byId.get('gaia-dr3-' + added));
+      atlas.focusObject(data.byId.get('gaia-dr4-' + added));
       atlas.scene.updateMatrixWorld(true);
       const stars = atlas.combinedView.group.getObjectByName('combined-star-points');
       return {
@@ -105,7 +105,7 @@ try {
   await ready();
   await expect(page.locator('.app-shell')).toHaveClass(/combined-view/, { timeout: 90000 });
   await page.locator('[data-action="cosmic-scales"]').click();
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences') || '{}').gaiaDr3 === true), false);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences') || '{}').gaiaDr4 === true), false);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await search('nebulae', 'M42');
   await select('ngc-1976');
@@ -152,10 +152,10 @@ try {
   for (const key of ['matchedCount','addedCount','quarantinedCount','repeatedRowCount']) {
     await expect(page.locator('[data-gaia-count="' + key + '"]')).toHaveText(audit.counts[key].toLocaleString('en-US'));
   }
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences') || '{}').gaiaDr3 === true), false);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences') || '{}').gaiaDr4 === true), false);
   await page.screenshot({ path: 'test-results/experiments-gaia-audit.png' });
   await toggleGaia();
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences')).gaiaDr3), true);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences')).gaiaDr4), true);
   await expect(page.locator('.app-shell')).toHaveClass(/nasa-sky-view/, { timeout: 90000 });
   await expect(card.locator('h2')).toContainText('Orion');
   checkpoint('Closing an archive request prevents stale content; Gaia comparison matches the audit and enabling preserves the map selection');
@@ -166,16 +166,16 @@ try {
   await select(matched.nasaId);
   await expect(card.locator('.gaia-measurements')).toContainText(matched.sourceId);
   await card.locator('[data-action="object"]').first().click();
-  await expect(page.locator('#modal-body .gaia-measurements')).toContainText('J2016.0');
+  await expect(page.locator('#modal-body .gaia-measurements')).toContainText('J2017.5');
   await expect(page.locator('#modal-body a[href*="cosmos.esa.int"]')).not.toHaveCount(0);
   await close();
   await search('stars', added);
   await expect(page.locator('#search-results [data-object]')).toHaveCount(1);
-  await select('gaia-dr3-' + added);
+  await select('gaia-dr4-' + added);
   await expect(card.locator('h2')).toContainText(added);
   await expect(card.locator('.gaia-measurements')).toContainText('APPARENT MAGNITUDE');
   await card.locator('[data-action="object"]').first().click();
-  await expect(page.locator('#modal-body')).toContainText('J2016.0');
+  await expect(page.locator('#modal-body')).toContainText('J2017.5');
   await expect(page.locator('#modal-body')).toContainText('RUWE');
   await expect(page.locator('#modal-body .planet-measurements > div').filter({ hasText: 'CATALOGUE IDENTIFIERS' }).locator('strong')).toContainText(added);
   await expect(page.locator('#modal-body a[href*="cosmos.esa.int"]')).not.toHaveCount(0);
@@ -189,7 +189,7 @@ try {
   await toggleGaia();
   await expect(card.locator('h2')).toHaveText(matchedTitle, { timeout: 90000 });
   await expect(card.locator('.gaia-measurements')).toHaveCount(0);
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences')).gaiaDr3), false);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences')).gaiaDr4), false);
   await search('stars', added);
   await expect(page.locator('#search-results [data-object]')).toHaveCount(0);
   await close();

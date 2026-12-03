@@ -29,7 +29,7 @@ function harness(t, { hand = false, handsFirst = false } = {}) {
   const mapRoot = new THREE.Group(); scene.add(mapRoot);
   const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial());
   cloud.position.set(0, 0, -60); mapRoot.add(cloud);
-  const record = { id: 'gaia-123', name: 'Gaia DR3 123', gaiaStreamed: true, position: [0, 0, -60] };
+  const record = { id: 'gaia-123', name: 'Gaia DR4 123', gaiaStreamed: true, position: [0, 0, -60] };
   let raycasts = 0;
   const meshRaycast = cloud.raycast.bind(cloud);
   cloud.raycast = (raycaster, intersections) => {

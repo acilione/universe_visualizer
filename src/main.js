@@ -1,3 +1,4 @@
+import {fieldUrl,FIELD_LIMIT} from './gaia-dr4.js';
 import { announceReady, announceFailure } from './embed.js';
 import { getLanguage, setLanguage, t, locale } from './i18n.js';
 import './style.css';
@@ -31,13 +32,13 @@ const state = {
   grid: preferences.grid !== false, particles: preferences.particles !== false,
   autoRotate: typeof preferences.autoRotate === 'boolean' ? preferences.autoRotate : !reducedMotion,
   quality: preferences.quality === 'low' ? 'low' : 'high',
-  gaiaDr3: preferences.gaiaDr3 === true,
+  gaiaDr4: (preferences.gaiaDr4 ?? preferences.gaiaDr3) === true,
   spatialHud: preferences.spatialHud !== false,
   mrDimming: Number.isFinite(preferences.mrDimming) ? Math.max(0,Math.min(.8,preferences.mrDimming)) : .56,
   objectLayers: Object.fromEntries(['planets','stars','nebulae'].map(name=>[name,preferences.objectLayers?.[name]!==false])),
   tour: false, sound: false, cinematic: false
 };
-setGaiaCatalogueEnabled(state.gaiaDr3);
+setGaiaCatalogueEnabled(state.gaiaDr4);
 let universe = null;
 let tourTimer = null;
 let toastTimer = null;
@@ -99,7 +100,7 @@ $('#app').innerHTML = `
       <div class="subtitle" id="scale-subtitle">${t('Solar System model and projected catalogue sky. Independent object layers.','Modello del Sistema Solare e cielo di catalogo proiettato. Categorie indipendenti.')}</div>
       <div class="catalogue-view-switch" role="group" aria-label="${t('Map navigation','Navigazione della mappa')}">
         <button data-action="atlas-view" aria-pressed="true">${t('Combined map','Mappa combinata')}</button>
-        <button data-action="gaia-stream" aria-pressed="false">Gaia DR3</button>
+        <button data-action="gaia-stream" aria-pressed="false">Gaia DR4</button>
       </div>
     </section>
     <aside class="left-panel" aria-label="${t("Map scale and layers","Scala e livelli della mappa")}">
@@ -108,7 +109,7 @@ $('#app').innerHTML = `
       <section id="gaia-stream-controls" hidden aria-label="${t('Gaia survey status','Stato del rilievo Gaia')}">
         <p id="gaia-stream-status" class="combined-status" role="status"></p>
         <button id="gaia-stream-retry" class="planet-details-button" data-action="gaia-stream-retry" hidden>${t('Retry sky loading','Riprova caricamento cielo')}</button>
-        <button class="planet-details-button" data-action="gaia-info">${t('Gaia coverage and sources','Copertura e fonti Gaia')}${icon('info')}</button>
+        <button class="planet-details-button" data-action="gaia-field">${t('Deeper archive field','Campo di archivio più profondo')}${icon('info')}</button>
       </section>
       <section class="constellation-controls" id="constellation-controls" aria-label="${t("Constellation perspective","Prospettiva della costellazione")}" hidden>
         <button class="constellation-change" data-action="constellations"><span id="constellation-current">${t("Constellations","Costellazioni")}</span>${icon('search')}</button>
@@ -193,8 +194,8 @@ window.addEventListener('resize',positionSidePanel,{passive:true});
 positionSidePanel();
 
 function savePreferences() {
-  const { labels, grid, particles, autoRotate, quality, objectLayers, gaiaDr3, mrDimming, spatialHud } = state;
-  try { localStorage.setItem('aether.preferences', JSON.stringify({ labels, grid, particles, autoRotate, quality, objectLayers, gaiaDr3, mrDimming, spatialHud, constellationIds:constellationBrowser.ids })); } catch { /* Storage can be unavailable in private browsers. */ }
+  const { labels, grid, particles, autoRotate, quality, objectLayers, gaiaDr4, mrDimming, spatialHud } = state;
+  try { localStorage.setItem('aether.preferences', JSON.stringify({ labels, grid, particles, autoRotate, quality, objectLayers, gaiaDr4, mrDimming, spatialHud, constellationIds:constellationBrowser.ids })); } catch { /* Storage can be unavailable in private browsers. */ }
 }
 
 function notify(message) {
@@ -274,7 +275,7 @@ function renderObject(object) {
   state.object = object;
   updatePreviewHud();
   $('#object-card').innerHTML = objectMarkup(object);
-  $('.coordinates').innerHTML = `<span>${isGaiaStreamView() ? 'ICRS \u00b7 J2016.0' : state.scale === 9 ? t("COMBINED DISPLAY SCALES","SCALE VISIVE COMBINATE") : state.scale === 8 ? t("EQUATORIAL SKY DIRECTIONS","DIREZIONI CELESTI EQUATORIALI") : state.scale === 7 ? t("LOCAL HORIZON","ORIZZONTE LOCALE") : state.scale === 6 ? t("J2000 · HYG DISTANCES","J2000 · DISTANZE HYG") : ['stars','local'].includes(currentScale().id) ? t("J2000 · APPROXIMATE","J2000 · APPROSSIMATA") : t("SCHEMATIC VIEW","VISTA SCHEMATICA")}</span><span>${state.scale === 9 ? (state.gaiaDr3 ? 'NASA / JPL / ESA GAIA' : 'NASA / JPL / HEASARC') : state.scale === 8 ? (isGaiaStreamView() ? 'ESA GAIA DR3 / CDS' : state.gaiaDr3 ? 'NASA HEASARC + ESA GAIA' : 'NASA HEASARC') : state.scale >= 6 ? t("HYG 4.1 CATALOGUE","CATALOGO HYG 4.1") : t("COSMIC ATLAS","ATLANTE COSMICO")}</span>`;
+  $('.coordinates').innerHTML = `<span>${isGaiaStreamView() ? 'ICRS \u00b7 J2017.5' : state.scale === 9 ? t("COMBINED DISPLAY SCALES","SCALE VISIVE COMBINATE") : state.scale === 8 ? t("EQUATORIAL SKY DIRECTIONS","DIREZIONI CELESTI EQUATORIALI") : state.scale === 7 ? t("LOCAL HORIZON","ORIZZONTE LOCALE") : state.scale === 6 ? t("J2000 · HYG DISTANCES","J2000 · DISTANZE HYG") : ['stars','local'].includes(currentScale().id) ? t("J2000 · APPROXIMATE","J2000 · APPROSSIMATA") : t("SCHEMATIC VIEW","VISTA SCHEMATICA")}</span><span>${state.scale === 9 ? (state.gaiaDr4 ? 'NASA / JPL / ESA GAIA' : 'NASA / JPL / HEASARC') : state.scale === 8 ? (isGaiaStreamView() ? 'ESA GAIA DR4 / ARI' : state.gaiaDr4 ? 'NASA HEASARC + ESA GAIA' : 'NASA HEASARC') : state.scale >= 6 ? t("HYG 4.1 CATALOGUE","CATALOGO HYG 4.1") : t("COSMIC ATLAS","ATLANTE COSMICO")}</span>`;
   if ($('#modal').open && $('#modal').dataset.kind === 'object') $('#modal-body').innerHTML = objectMarkup(object, true);
   refreshIcons();
   enrichStellarInformation(object);
@@ -303,7 +304,7 @@ function updateScale(index, context = null) {
   const constellationView = index === 6 || index === 7;
   const nasaView = index === 8;
   const gaiaView = isGaiaStreamView();
-  $('.footer-right > span').textContent=gaiaView?'ICRS \u00b7 J2016.0':t('J2000 \u00b7 CATALOGUE COORDINATES','J2000 \u00b7 COORDINATE DI CATALOGO');
+  $('.footer-right > span').textContent=gaiaView?'ICRS \u00b7 J2017.5':t('J2000 \u00b7 CATALOGUE COORDINATES','J2000 \u00b7 COORDINATE DI CATALOGO');
   const combined = index === 9;
   const detached = index >= 5;
   if (constellationView) {
@@ -315,9 +316,9 @@ function updateScale(index, context = null) {
     if (context?.observer) constellationBrowser.observer = { ...constellationBrowser.observer, ...context.observer };
   }
   $('#scale-title').textContent = combined ? t('Combined map','Mappa combinata') : nasaView ? scale.name : constellationView ? `${scale.name}.` : hostView ? `${t("Host star: ","Stella ospite: ")}${scale.name}.` : scale.title;
-  $('#scale-subtitle').textContent = gaiaView ? t('Full-sky DR3 catalogue. Sources load progressively as you look and zoom.','Catalogo DR3 a tutto cielo. Le sorgenti vengono caricate progressivamente mentre osservi e ingrandisci.') : combined ? t('Solar System model and projected catalogue sky. Independent object layers.','Modello del Sistema Solare e cielo di catalogo proiettato. Categorie indipendenti.') : nasaView ? t("Catalogue sky positions; radial distance is not represented.","Posizioni celesti dai cataloghi; la distanza radiale non viene rappresentata.") : constellationView ? context?.earthPerspective ? t("J2000 stars with the observer’s local sky orientation.","Stelle J2000 con orientamento locale dell’osservatore.") : t("J2000 stellar positions and catalogue distances.","Posizioni stellari J2000 e distanze di catalogo.") : hostView ? t("Confirmed planets around the selected host star.","Pianeti confermati intorno alla stella selezionata.") : scale.subtitle;
+  $('#scale-subtitle').textContent = gaiaView ? t('Gaia DR4 bright sources across the sky. Zoom for regional detail.','Sorgenti luminose Gaia DR4 su tutto il cielo. Ingrandisci per il dettaglio regionale.') : combined ? t('Solar System model and projected catalogue sky. Independent object layers.','Modello del Sistema Solare e cielo di catalogo proiettato. Categorie indipendenti.') : nasaView ? t("Catalogue sky positions; radial distance is not represented.","Posizioni celesti dai cataloghi; la distanza radiale non viene rappresentata.") : constellationView ? context?.earthPerspective ? t("J2000 stars with the observer’s local sky orientation.","Stelle J2000 con orientamento locale dell’osservatore.") : t("J2000 stellar positions and catalogue distances.","Posizioni stellari J2000 e distanze di catalogo.") : hostView ? t("Confirmed planets around the selected host star.","Pianeti confermati intorno alla stella selezionata.") : scale.subtitle;
   $('#scale-readout').textContent = scale.extent;
-  $('#scale-step').textContent = gaiaView ? t('GAIA DR3 \u00b7 STREAMED','GAIA DR3 \u00b7 PROGRESSIVO') : combined ? t('COMBINED VIEW','VISTA COMBINATA') : nasaView ? (state.gaiaDr3 ? 'NASA + ESA GAIA' : 'NASA HEASARC') : constellationView ? index === 7 ? t("EARTH VIEW","DALLA TERRA") : t("CONSTELLATIONS","COSTELLAZIONI") : hostView ? t("EXOPLANETS","ESOPIANETI") : `0${index + 1} / 05`;
+  $('#scale-step').textContent = gaiaView ? t('GAIA DR4 \u00b7 STREAMED','GAIA DR4 \u00b7 PROGRESSIVO') : combined ? t('COMBINED VIEW','VISTA COMBINATA') : nasaView ? (state.gaiaDr4 ? 'NASA + ESA GAIA' : 'NASA HEASARC') : constellationView ? index === 7 ? t("EARTH VIEW","DALLA TERRA") : t("CONSTELLATIONS","COSTELLAZIONI") : hostView ? t("EXOPLANETS","ESOPIANETI") : `0${index + 1} / 05`;
   $('#region-name').textContent = scale.name.toLocaleUpperCase(locale());
   $('#region-type').textContent = gaiaView ? t('GAIA SOURCES \u00b7 PROGRESSIVE DETAIL','SORGENTI GAIA \u00b7 DETTAGLIO PROGRESSIVO') : combined ? t('PLANETS, STARS AND NEBULAE','PIANETI, STELLE E NEBULOSE') : nasaView ? t("STARS AND NEBULAE","STELLE E NEBULOSE") : constellationView ? index === 7 ? t("LOCAL SKY · GEOMETRIC HORIZON","CIELO LOCALE · ORIZZONTE GEOMETRICO") : t("HYG STELLAR COORDINATES","COORDINATE STELLARI HYG") : hostView ? t("EXOPLANET SYSTEM · SCHEMATIC ORBITS","SISTEMA ESOPLANETARIO · ORBITE ILLUSTRATIVE") : index === 0 ? t("SUN, PLANETS AND MAJOR MOONS","SOLE, PIANETI E SATELLITI PRINCIPALI") : index === 4 ? t("CONCEPTUAL MODEL","RICOSTRUZIONE CONCETTUALE") : catalog[scale.id][0].type.toLocaleUpperCase(locale());
   const slider = $('#scale-slider');
@@ -578,7 +579,7 @@ async function ensureNasaSearch() {
   try {
     const data = await loadCelestialCatalog();
     nasaCatalogue = data;
-    nasaSearchEntries = data.objects.map(object => ({ index: 8, object, searchText: object.searchText, scaleName: (object.gaiaCatalogue ? 'Gaia DR3 \u00b7 ESA' : object.nasaCatalogue === 'ngc2000' ? 'NGC2000 \u00b7 NASA HEASARC' : object.nasaCatalogue === 'hipparcos' ? 'Hipparcos \u00b7 NASA HEASARC' : 'Bright Star Catalogue \u00b7 NASA HEASARC') + (object.gaiaData && !object.gaiaCatalogue ? ' + Gaia DR3' : '') }));
+    nasaSearchEntries = data.objects.map(object => ({ index: 8, object, searchText: object.searchText, scaleName: (object.gaiaCatalogue ? 'Gaia DR4 \u00b7 ESA' : object.nasaCatalogue === 'ngc2000' ? 'NGC2000 \u00b7 NASA HEASARC' : object.nasaCatalogue === 'hipparcos' ? 'Hipparcos \u00b7 NASA HEASARC' : 'Bright Star Catalogue \u00b7 NASA HEASARC') + (object.gaiaData && !object.gaiaCatalogue ? ' + Gaia DR4' : '') }));
     return data;
   } catch (error) { searchBrowser.error = error.message; throw error; }
   finally {
@@ -608,7 +609,7 @@ function renderSearch(query = searchBrowser.query) {
   $('[data-search-page="previous"]').disabled = searchBrowser.page === 0;
   $('[data-search-page="next"]').disabled = searchBrowser.page >= pageCount - 1;
   $('#search-status').textContent = searchBrowser.error || (searchBrowser.loading ? t('Loading complete NASA archive snapshots\u2026','Caricamento degli archivi NASA completi\u2026') : nasaCatalogue ? t('NASA HEASARC: complete Hipparcos, Bright Star and NGC2000 nebular records. Unknown measurements are preserved.','NASA HEASARC: cataloghi Hipparcos e Bright Star completi e voci nebulari NGC2000. Le misure mancanti restano non disponibili.') : '');
-  if (!searchBrowser.loading && !searchBrowser.error && nasaCatalogue?.metadata.gaiaDr3) $('#search-status').textContent += ' ' + gaiaSummary(nasaCatalogue.metadata.gaiaDr3);
+  if (!searchBrowser.loading && !searchBrowser.error && nasaCatalogue?.metadata.gaiaDr4) $('#search-status').textContent += ' ' + gaiaSummary(nasaCatalogue.metadata.gaiaDr4);
   $('[data-action="retry-nasa"]').hidden = !searchBrowser.error;
   $('#search-results').setAttribute('aria-busy', String(searchBrowser.loading));
   document.querySelectorAll('[data-search-scope]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.searchScope === scope)));
@@ -860,7 +861,7 @@ function openCollections() {
     { scale:3, id:'andromeda', icon:'orbit', name:t("Local Group","Gruppo Locale"), subtitle:t("Milky Way, Andromeda and satellite galaxies","Via Lattea, Andromeda e galassie satelliti") },
     { scale:4, id:'laniakea', icon:'sparkles', name:t("Large-scale structure","Struttura a grande scala"), subtitle:t("Galaxy clusters and cosmic web","Ammassi galattici e rete cosmica") }
   ];
-  openModal('collections', t("Catalogue sections","Sezioni del catalogo"), `<p>${t("Browse objects by astronomical scale.","Consulta gli oggetti per scala astronomica.")}</p><div class="collection-grid"><button class="collection-item" data-action="gaia-stream">${icon('star')}<strong>Gaia DR3</strong><small>${t('Full sky, streamed detail','Tutto cielo, dettaglio progressivo')}</small></button><button class="collection-item" data-action="gaia-info">${icon('star')}<strong>${t('Gaia DR3 data sources','Fonti dati Gaia DR3')}</strong><small>${t("ESA bright-source experiment","Esperimento ESA: sorgenti luminose")}</small></button><button class="collection-item" data-action="nasa-stars">${icon('star')}<strong>${t("NASA star catalogues","Cataloghi stellari NASA")}</strong><small>Hipparcos · Bright Star Catalogue</small></button><button class="collection-item" data-action="nasa-nebulae">${icon('sparkles')}<strong>${t("Nebulae","Nebulose")}</strong><small>NGC2000 · NASA HEASARC</small></button>${featured.map(item => `<button class="collection-item" data-object="${item.id}" data-object-scale="${item.scale}">${icon(item.icon)}<strong>${item.name}</strong><small>${item.subtitle}</small></button>`).join('')}</div>`);
+  openModal('collections', t("Catalogue sections","Sezioni del catalogo"), `<p>${t("Browse objects by astronomical scale.","Consulta gli oggetti per scala astronomica.")}</p><div class="collection-grid"><button class="collection-item" data-action="gaia-stream">${icon('star')}<strong>Gaia DR4</strong><small>${t('Full sky, streamed detail','Tutto cielo, dettaglio progressivo')}</small></button><button class="collection-item" data-action="gaia-info">${icon('star')}<strong>${t('Gaia DR4 data sources','Fonti dati Gaia DR4')}</strong><small>${t("ESA bright-source experiment","Esperimento ESA: sorgenti luminose")}</small></button><button class="collection-item" data-action="nasa-stars">${icon('star')}<strong>${t("NASA star catalogues","Cataloghi stellari NASA")}</strong><small>Hipparcos · Bright Star Catalogue</small></button><button class="collection-item" data-action="nasa-nebulae">${icon('sparkles')}<strong>${t("Nebulae","Nebulose")}</strong><small>NGC2000 · NASA HEASARC</small></button>${featured.map(item => `<button class="collection-item" data-object="${item.id}" data-object-scale="${item.scale}">${icon(item.icon)}<strong>${item.name}</strong><small>${item.subtitle}</small></button>`).join('')}</div>`);
 }
 
 function openAbout() {
@@ -921,25 +922,25 @@ function renderGaiaStreamStatus(){
   controls.hidden=!isGaiaStreamView();
   if(controls.hidden)return;
   const status=gaiaStreamStatus;
-  let description=t('Loading Gaia DR3 sky detail\u2026','Caricamento del dettaglio celeste Gaia DR3\u2026');
+  let description=t('Loading Gaia DR4 sky detail\u2026','Caricamento del dettaglio celeste Gaia DR4\u2026');
   if(status){
     const loaded=Number.isFinite(status.loadedSources)?status.loadedSources:0;
     description=loaded.toLocaleString(locale())+t(' sources currently loaded.',' sorgenti attualmente caricate.');
-    if(status.overview) description+=' '+t('Local Gaia DR3 overview (G ≤ 5.5).','Panoramica locale Gaia DR3 (G ≤ 5,5).');
-    if(status.mirror) description+=' '+(loaded ? t('VizieR cone search, brightest sources first.','Ricerca conica VizieR, sorgenti più luminose per prime.') : t('VizieR returned no sources in this field.','VizieR non ha restituito sorgenti in questo campo.'));
-    if(status.mirrorLimited) description+=' '+t('1,500-row limit. Zoom in for a smaller field.','Limite di 1.500 righe. Ingrandisci per restringere il campo.');
-    if(status.error && !status.mirror && status.radiusDeg>2) description+=' '+t('Zoom to a field radius of 2° or less for VizieR detail.','Ingrandisci fino a un raggio di campo di 2° o meno per il dettaglio VizieR.');
-    if(status.loading||status.pending)description+=' '+t('Loading sky detail\u2026','Caricamento del dettaglio celeste\u2026');
-    else if(!status.error)description+=' '+t('Look around or zoom to load another region.','Osserva intorno o ingrandisci per caricare un\u2019altra regione.');
-    if(status.sourceLimited||status.cacheLimited)description+=' '+t('Display limit reached; zoom into a smaller region for more detail.','Limite di visualizzazione raggiunto; ingrandisci una regione pi\u00f9 piccola per maggiore dettaglio.');
-    else if(status.limited && !status.mirror && !status.error)description+=' '+t('Zoom into a smaller region to load more detail.','Ingrandisci una regione pi\u00f9 piccola per caricare maggiore dettaglio.');
-    if(status.retryAfterMs>0 && !status.mirror)description+=' '+t('Archive temporarily busy. Retry after ','Archivio temporaneamente occupato. Riprova tra ')+Math.ceil(status.retryAfterMs/1000)+t(' seconds.',' secondi.');
-    if(status.mirrorError)description+=' '+t('VizieR cone search failed. Retry to query this field again.','Ricerca conica VizieR non riuscita. Riprova a cercare in questo campo.');
-    if(status.error && !status.mirror)description+=' '+t('Some sky data could not be loaded.','Non \u00e8 stato possibile caricare alcuni dati celesti.');
+    description+=' '+(status.overview?t('Overview through G = 5.5.','Panoramica fino a G = 5,5.'):t('Regional tiles through G = 8.','Tasselli regionali fino a G = 8.'));
+    if(status.loading)description+=' '+t('Loading sky detail…','Caricamento del dettaglio celeste…');
+    if(status.savedDeepField)description+=' '+t('Includes a bundled deep field.','Include un campo profondo del catalogo locale.');
+    if(status.archive==='loading')description+=' '+t('Querying the deeper archive field…','Ricerca del campo più profondo in archivio…');
+    if(status.archive==='loaded')description+=' '+t('Live DR4 field loaded.','Campo DR4 caricato dall’archivio.');
+    if(status.fieldCapped)description+=' '+t('The archive returned its 1,500 brightest sources in this field.','L’archivio ha restituito le 1.500 sorgenti più luminose del campo.');
+    if(status.archive==='unavailable')description+=' '+t('For deeper coverage, use Deeper archive field to open the archive directly.','Per le sorgenti più deboli, usa Campo di archivio più profondo per aprire l’archivio.');
+    if(status.imported!=null)description+=' '+t('Archive CSV rows: ','Righe CSV di archivio: ')+status.imported.toLocaleString(locale())+'.';
+    if(status.sourceLimited)description+=' '+t('Display limit reached. Zoom in for a smaller field.','Limite di visualizzazione raggiunto. Ingrandisci per restringere il campo.');
+    if(status.error)description+=' '+t('Some sky tiles could not be loaded.','Impossibile caricare alcuni tasselli del cielo.');
+    if(status.importError)description+=' '+t('Import failed. Choose the CSV returned by the DR4 field query (up to 1 MiB).','Importazione non riuscita. Scegli il CSV della ricerca DR4 (fino a 1 MiB).');
   }
   const label=$('#gaia-stream-status');
   if(label.textContent!==description)label.textContent=description;
-  $('#gaia-stream-retry').hidden=!status?.error;
+  $('#gaia-stream-retry').hidden=!status?.error&&status?.archive!=='unavailable';
 }
 function renderCatalogueSwitch(){
   const active=isGaiaStreamView();
@@ -996,31 +997,41 @@ async function returnToAtlas(){
   }catch(error){notify(t('The map could not be restored. Select a reference scale to continue.','Impossibile ripristinare la mappa. Seleziona una scala di riferimento.'));}
   finally{gaiaSwitchBusy=false;renderCatalogueSwitch();}
 }
+function openGaiaField(){
+  const url=fieldUrl(gaiaStreamStatus?.cone);
+  const help=url?t('Open this field at the archive, save the CSV, then select it here to display its sources.','Apri il campo nell’archivio, salva il CSV, poi selezionalo qui per visualizzarne le sorgenti.'):
+    t('Zoom to a field radius of 2° or less to query the archive.','Ingrandisci fino a un raggio di campo di 2° o meno per interrogare l’archivio.');
+  openModal('gaia-field',t('Gaia DR4 archive field','Campo di archivio Gaia DR4'),`<p>${help}</p>
+    ${url?`<a class="focus-button" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${t('Open field CSV','Apri CSV del campo')} ${icon('external-link')}</a>`:''}
+    <p>${t('The query returns up to ','La ricerca restituisce fino a ')}${FIELD_LIMIT.toLocaleString(locale())}${t(' sources, brightest first. The file stays in memory while this sky view is open.',' sorgenti, dalle più luminose. Il file rimane in memoria mentre questa vista è aperta.')}</p>
+    <label>${t('Display archive CSV','Visualizza CSV di archivio')} <input id="gaia-field-file" type="file" accept=".csv,text/csv"></label>`);
+}
 function gaiaStreamIntroduction(){
-  return `<h3>${t('FULL GAIA DR3 SKY','CIELO GAIA DR3 COMPLETO')}</h3><p>${t('Browse the full-sky Gaia DR3 catalogue through progressive sky tiles. Only the visible regions and their current detail are downloaded; loaded source counts describe the current view, not the size of the entire catalogue. Internet access is required.','Consulta il catalogo Gaia DR3 a tutto cielo attraverso regioni caricate progressivamente. Vengono scaricate soltanto le regioni visibili e il loro dettaglio attuale; il numero di sorgenti caricate descrive la vista attuale, non la dimensione dell\u2019intero catalogo. Richiede accesso a Internet.')}</p><button class="focus-button" data-action="gaia-stream" ${universe?'':'disabled'}>${t('Open streamed Gaia DR3 sky','Apri cielo Gaia DR3 progressivo')}${icon('arrow-up-right')}</button><h3>${t('LOCAL BRIGHT-SOURCE COMPARISON','CONFRONTO LOCALE DELLE SORGENTI LUMINOSE')}</h3>`;
+  return `<h3>${t('GAIA DR4 SKY','CIELO GAIA DR4')}</h3><p>${t('The all-sky overview includes sources through G = 5.5. Zoom to load regional tiles through G = 8. For fainter sources, open Deeper archive field in the Gaia view.','La panoramica comprende sorgenti fino a G = 5,5. Ingrandisci per caricare i tasselli regionali fino a G = 8. Per le sorgenti più deboli, apri Campo di archivio più profondo nella vista Gaia.')}</p><button class="focus-button" data-action="gaia-stream">${t('Open Gaia DR4 sky','Apri cielo Gaia DR4')}${icon('arrow-up-right')}</button><h3>${t('BRIGHT-SOURCE COMPARISON','CONFRONTO SORGENTI LUMINOSE')}</h3>`;
 }
 function gaiaSummary(metadata) {
   const matches=metadata?.matching;
   if(!matches)return '';
-  return t(`Gaia DR3 experiment: ${number(matches.uniqueSourceCount)} sources (G \u2264 6), ${number(matches.matchedCount)} NASA associations, ${number(matches.addedCount)} added sources, ${number(matches.quarantinedCount)} withheld for review.`, `Esperimento Gaia DR3: ${number(matches.uniqueSourceCount)} sorgenti (G \u2264 6), ${number(matches.matchedCount)} associazioni NASA, ${number(matches.addedCount)} nuove sorgenti, ${number(matches.quarantinedCount)} escluse in attesa di verifica.`);
+  return t(`Gaia DR4 experiment: ${number(matches.uniqueSourceCount)} sources (G \u2264 6), ${number(matches.matchedCount)} NASA associations, ${number(matches.addedCount)} added sources, ${number(matches.quarantinedCount)} withheld for review.`, `Esperimento Gaia DR4: ${number(matches.uniqueSourceCount)} sorgenti (G \u2264 6), ${number(matches.matchedCount)} associazioni NASA, ${number(matches.addedCount)} nuove sorgenti, ${number(matches.quarantinedCount)} escluse in attesa di verifica.`);
 }
 async function openGaiaInfo() {
   const request=++gaiaInspectionRequest;
-  openModal('gaia',t('Gaia DR3 data access','Accesso ai dati Gaia DR3'),`${gaiaStreamIntroduction()}<p role="status">${t('Loading catalogue comparison\u2026','Caricamento confronto cataloghi\u2026')}</p>`);
+  openModal('gaia',t('Gaia DR4 data access','Accesso ai dati Gaia DR4'),`${gaiaStreamIntroduction()}<p role="status">${t('Loading catalogue comparison\u2026','Caricamento confronto cataloghi\u2026')}</p>`);
   try {
-    const data=await loadCelestialCatalog({includeGaia:true});
+    const response=await fetch(import.meta.env.BASE_URL+'catalog/gaia-dr4/matching.json');
+    if(!response.ok)throw new Error('Gaia comparison unavailable');
+    const metadata=await response.json();
     if(request!==gaiaInspectionRequest||!$('#modal').open||$('#modal').dataset.kind!=='gaia')return;
-    const metadata=data.metadata.gaiaDr3;
     const matches=metadata.matching;
     const labels={matchedCount:t('Associated with NASA records','Associate a voci NASA'),addedCount:t('Additional displayed sources','Sorgenti aggiuntive visualizzate'),quarantinedCount:t('Withheld ambiguous sources','Sorgenti ambigue escluse'),repeatedRowCount:t('Repeated source rows','Righe di sorgenti ripetute')};
-    $('#modal-body').innerHTML=`${gaiaStreamIntroduction()}<p>${t('ESA Gaia DR3: all archive sources with mean G magnitude \u2264 6. This is a bright-source subset, not the full Gaia release.','ESA Gaia DR3: tutte le sorgenti di archivio con magnitudine media G \u2264 6. \u00c8 un sottoinsieme di sorgenti luminose, non l\u2019intero rilascio Gaia.')}</p>
+    $('#modal-body').innerHTML=`${gaiaStreamIntroduction()}<p>${t('Gaia DR4 main source table: all sources with mean G magnitude \u2264 6. This is a bright-source subset, not the full Gaia release.','Tabella principale Gaia DR4: tutte le sorgenti con magnitudine media G \u2264 6. \u00c8 un sottoinsieme di sorgenti luminose, non l\u2019intero rilascio Gaia.')}</p>
       <p id="gaia-summary">${escape(gaiaSummary(metadata))}</p>
       <div class="planet-measurements gaia-audit">${Object.entries(labels).map(([key,label])=>`<div><span>${escape(label)}</span><strong data-gaia-count="${key}">${number(matches[key])}</strong></div>`).join('')}</div>
-      <p>${t('Unique official Hipparcos associations add Gaia measurements to the existing star. NASA identifiers, coordinates and visual magnitudes are retained. Ambiguous matches and close unlinked sources are withheld from the map for review.','Le associazioni Hipparcos ufficiali univoche aggiungono le misure Gaia alla stella esistente. Identificatori NASA, coordinate e magnitudini visuali sono conservati. Corrispondenze ambigue e sorgenti vicine non collegate sono escluse dalla mappa in attesa di verifica.')}</p>
-      <p>${t('Native Gaia coordinates use ICRS at epoch J2016.0. Positions for added map sources are propagated towards J2000 only when proper motion is available. Gaia G, BP and RP photometry remains separate from NASA V magnitudes.','Le coordinate native Gaia usano ICRS all\u2019epoca J2016.0. Le posizioni delle sorgenti aggiunte vengono propagate verso J2000 solo se il moto proprio \u00e8 disponibile. La fotometria Gaia G, BP e RP resta separata dalle magnitudini V NASA.')}</p>
-      <div class="archive-search-actions"><button class="focus-button" data-action="toggle-gaia">${state.gaiaDr3?t('Disable Gaia DR3 and reload map','Disattiva Gaia DR3 e ricarica mappa'):t('Enable Gaia DR3 and reload map','Attiva Gaia DR3 e ricarica mappa')}</button>
+      <p>${t('A unique probable DR4–DR3 link and an unambiguous Hipparcos association add DR4 measurements to the existing star. NASA identifiers, coordinates and visual magnitudes are retained. Ambiguous matches and close unlinked sources are withheld from the map for review.','Un collegamento probabile univoco DR4–DR3 e un’associazione Hipparcos non ambigua aggiungono le misure DR4 alla stella esistente. Identificatori NASA, coordinate e magnitudini visuali sono conservati. Corrispondenze ambigue e sorgenti vicine non collegate sono escluse dalla mappa in attesa di verifica.')}</p>
+      <p>${t('Native Gaia coordinates use ICRS at epoch J2017.5. Positions for added map sources are propagated towards J2000 only when proper motion is available. Gaia G, BP and RP photometry remains separate from NASA V magnitudes.','Le coordinate native Gaia usano ICRS all\u2019epoca J2017.5. Le posizioni delle sorgenti aggiunte vengono propagate verso J2000 solo se il moto proprio \u00e8 disponibile. La fotometria Gaia G, BP e RP resta separata dalle magnitudini V NASA.')}</p>
+      <div class="archive-search-actions"><button class="focus-button" data-action="toggle-gaia">${state.gaiaDr4?t('Disable Gaia DR4 and reload map','Disattiva Gaia DR4 e ricarica mappa'):t('Enable Gaia DR4 and reload map','Attiva Gaia DR4 e ricarica mappa')}</button>
       <a href="${import.meta.env.BASE_URL}catalog/gaia-match-audit.json" target="_blank" rel="noopener noreferrer">${t('Cross-match audit (JSON)','Verifica corrispondenze (JSON)')} \u2197</a>
-      <a href="https://www.cosmos.esa.int/web/gaia/dr3" target="_blank" rel="noopener noreferrer">ESA Gaia DR3 \u2197</a></div>`;
+      <a href="https://www.cosmos.esa.int/web/gaia/data-release-4" target="_blank" rel="noopener noreferrer">ESA Gaia DR4 \u2197</a></div>`;
   } catch(error) {
     if(request===gaiaInspectionRequest&&$('#modal').dataset.kind==='gaia')$('#modal-body').innerHTML=`${gaiaStreamIntroduction()}<p role="status">${escape(error.message)}</p><button class="focus-button" data-action="gaia-info">${t('Retry comparison','Riprova confronto')}</button>`;
   }
@@ -1043,10 +1054,10 @@ function openSettings() {
     <h3>${t('SPATIAL HUD','HUD SPAZIALE')}</h3>
     <div class="layer-row"><span>${t('Object telemetry','Dati dell’oggetto')}</span><button class="toggle" role="switch" data-action="toggle-hud" aria-label="${t('Object telemetry HUD','HUD dati dell’oggetto')}" aria-checked="${state.spatialHud}"></button></div>
     <p>${t('Point at an object, or look toward it in VR, to read its catalogue data inside the scene. Works with controls hidden. Press H to toggle; zoom and gestures remain available.','Punta un oggetto, o guardalo in VR, per leggerne i dati di catalogo nella scena. Funziona anche con i comandi nascosti. Premi H per attivarlo o nasconderlo; zoom e gesti restano disponibili.')}</p>
-    <h3>${t('GAIA DR3 SKY','CIELO GAIA DR3')}</h3>
+    <h3>${t('GAIA DR4 SKY','CIELO GAIA DR4')}</h3>
     <button class="planet-details-button" data-action="gaia-stream">${t('Open full sky with streamed detail','Apri tutto il cielo con dettaglio progressivo')}${icon('arrow-up-right')}</button>
     <h3>${t("EXPERIMENTAL CATALOGUE","CATALOGO SPERIMENTALE")}</h3>
-    <div class="layer-row"><span>Gaia DR3 \u00b7 G \u2264 6</span><button class="toggle" role="switch" data-action="toggle-gaia" aria-label="Gaia DR3" aria-checked="${state.gaiaDr3}"></button></div>
+    <div class="layer-row"><span>Gaia DR4 \u00b7 G \u2264 6</span><button class="toggle" role="switch" data-action="toggle-gaia" aria-label="Gaia DR4" aria-checked="${state.gaiaDr4}"></button></div>
     <p>${t("Adds Gaia measurements and unmatched sources from the bright-star subset. Changing this setting reloads the current map.","Aggiunge misure Gaia e sorgenti non corrispondenti dal sottoinsieme di stelle luminose. Il cambio ricarica la mappa attuale.")}</p>
     <button class="planet-details-button" data-action="gaia-info">${t("Gaia coverage and cross-matches","Copertura Gaia e corrispondenze")}${icon('arrow-up-right')}</button>
     <h3>${t("GRAPHICS QUALITY","QUALITÀ GRAFICA")}</h3><div class="quality" role="group" aria-label="${t("Graphics quality","Qualità grafica")}"><button data-quality="low" class="${state.quality === 'low' ? 'active' : ''}" aria-pressed="${state.quality === 'low'}">${t("Low","Bassa")}</button><button data-quality="high" class="${state.quality === 'high' ? 'active' : ''}" aria-pressed="${state.quality === 'high'}">${t("High","Alta")}</button></div><p>${t("Low detail reduces particle count and rendering load.","Il dettaglio basso riduce particelle e carico grafico.")}</p>
@@ -1221,6 +1232,11 @@ document.addEventListener('input', event => {
   const output=$('#xr-dimming-value');if(output)output.textContent=Math.round(state.mrDimming*100)+'%';savePreferences();
 });
 document.addEventListener('change', event => {
+  if(event.target.id==='gaia-field-file'){
+    const file=event.target.files?.[0];
+    if(file){universe?.gaiaSkyView?.importField(file);closeModal();}
+    return;
+  }
   if(event.target.id==='xr-content'){immersiveContent=event.target.value==='combined'?'combined':'current';refreshCombinedLoading();if(immersiveContent==='combined')prepareCombinedCatalogue().catch(()=>{});else refreshCombinedLoading();return;}
   if(event.target.id==='xr-layout'||event.target.id==='preview-layout'){spatialLayout=event.target.value==='tabletop'?'tabletop':'room';if(universe?.preview.isActive)universe.preview.setLayout(spatialLayout);return;}
   if(event.target.id==='preview-scale'){changeScale(event.target.value);$('#universe').focus();return;}
@@ -1308,8 +1324,9 @@ document.addEventListener('click', async event => {
     case 'gaia-info': openGaiaInfo(); break;
     case 'gaia-stream': await openGaiaStream(); break;
     case 'atlas-view': if(isGaiaStreamView())await returnToAtlas();else if(state.scale!==9)changeScale(9);break;
+    case 'gaia-field': openGaiaField(); break;
     case 'gaia-stream-retry': universe?.retryGaiaStream(); break;
-    case 'toggle-gaia': state.gaiaDr3=!state.gaiaDr3;savePreferences();rememberCurrentView();location.reload();break;
+    case 'toggle-gaia': state.gaiaDr4=!state.gaiaDr4;savePreferences();rememberCurrentView();location.reload();break;
     case 'nasa-stars': openSearch('stars'); break;
     case 'nasa-nebulae': openSearch('nebulae'); break;
     case 'retry-nasa': ensureNasaSearch().catch(() => {}); break;

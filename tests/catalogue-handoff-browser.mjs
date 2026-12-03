@@ -2,16 +2,14 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
 const expect = playwrightExpect.configure({ timeout: 45000 });
-import { GAIA_DR3_HIPS } from '../src/gaia-manifest.js';
 
 const base = (process.env.TEST_URL || 'http://localhost:5173').replace(/\/$/, '');
 const out = 'test-results/catalogue-handoff'; await mkdir(out, { recursive: true });
-const service = GAIA_DR3_HIPS.baseUrl;
-const properties = `creator_did = ivo://CDS/I/355/gaiadr3\ndataproduct_type = catalog\nhips_frame = equatorial\nhips_tile_format = tsv\nhips_cat_nrows = 1811709771\nhips_order_min = 1\nhips_order = 11\nhips_service_url = ${service}\n`;
-const metadata = '<VOTABLE><COOSYS system="ICRS" epoch="2016.0"/><RESOURCE><TABLE><FIELD name="Source" datatype="long"/>' + [['RAdeg','deg'],['DEdeg','deg'],['Gmag','mag'],['Plx','mas'],['e_Plx','mas'],['pmRA','mas/yr'],['pmDE','mas/yr']].map(([name,unit]) => `<FIELD name="${name}" datatype="double" unit="${unit}"/>`).join('') + '</TABLE></RESOURCE></VOTABLE>';
 let centre = { ra: 0, dec: 0 }, hold = false;
 const held = [], errors = [], checkpoints = [], requests = [];
-const tile = () => [['Source','RAdeg','DEdeg','Gmag','Plx','e_Plx','pmRA','pmDE','RUWE','BP-RP'], ['9007199254740993', centre.ra, centre.dec, 4.2, 10, .1, 0, 0, 1.1, .8], ['9007199254740992', centre.ra + .3, centre.dec, 5.2, 10, .1, 0, 0, 1.1, .3]].map(row => row.join('\t')).join('\n');
+const tile = () => ({ table: 'gaiadr4.gaia_source', epoch: 2017.5, fields: ['sourceId','raDeg','decDeg','gMag'], rows: [
+  ['9007199254740993',centre.ra,centre.dec,4.2], ['9007199254740992',(centre.ra+.3)%360,centre.dec,5.2]
+] });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference', locale: 'en-US' });
 const page = await context.newPage(); page.setDefaultTimeout(45000);
@@ -33,20 +31,17 @@ await context.addInitScript(() => {
     return original.call(this, frames, options);
   };
 });
-await context.route(service + '/**', async route => {
+await context.route('**/catalog/gaia-dr4/*.json', async route => {
   const url = route.request().url(); requests.push(url);
-  const headers = { 'access-control-allow-origin': '*' };
-  if (url.endsWith('/properties')) return route.fulfill({ status: 200, headers, body: properties });
-  if (url.endsWith('/metadata.xml')) return route.fulfill({ status: 200, headers, contentType: 'application/xml', body: metadata });
   if (hold) { held.push(route); return; }
-  return route.fulfill({ status: 200, headers, contentType: 'text/tab-separated-values', body: tile() });
+  return route.fulfill({ status: 200, json: tile() });
 });
 let releaseCatalogue;
 const catalogueGate=new Promise(resolve=>{releaseCatalogue=resolve;});
 await page.context().route('**/catalog/nasa-hipparcos.json',async route=>{await catalogueGate;await route.continue();});
 const mapButton = page.locator('.catalogue-view-switch [data-action="atlas-view"]');
 const gaiaButton = page.locator('.catalogue-view-switch [data-action="gaia-stream"]');
-const release = async () => { hold = false; for (const route of held.splice(0)) await route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: tile() }).catch(() => {}); };
+const release = async () => { hold = false; for (const route of held.splice(0)) await route.fulfill({ status: 200, json: tile() }).catch(() => {}); };
 try {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await expect(page.locator('.loading')).toBeHidden({ timeout: 90000 });

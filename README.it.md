@@ -20,25 +20,25 @@ npm run build
 npm run preview -- --port 5174
 ```
 
-`dist/` può essere pubblicata su un hosting statico HTTPS. Nessun backend, account o chiave API. I cataloghi di base e le texture sono locali; il rilievo Gaia completo richiede una connessione Internet. I font esterni hanno un fallback di sistema.
+La cartella `dist/` è pubblicabile su un hosting statico HTTPS. I tasselli e le texture si caricano dal sito. I campi Gaia più profondi usano l’archivio pubblico ESA.
 
 ## Vista iniziale e Gaia in streaming
 
 L'atlante normale e le viste immersive partono dalla mappa combinata di pianeti, satelliti, stelle e nebulose, rispettando i livelli scelti. La mappa combinata è attiva dal primo fotogramma: pianeti e comandi sono disponibili subito, mentre stelle e nebulose compaiono nella stessa scena senza cambiare vista o posizione della telecamera. Una breve apertura olografica accompagna il caricamento; la preferenza di movimento ridotto disattiva le animazioni. La scelta esplicita di un’altra vista prevale sul caricamento tardivo.
 
-**Gaia DR3**, accanto a **Mappa combinata**, oppure **Sezioni del catalogo > Gaia DR3 (Tutto cielo, dettaglio progressivo)** apre il catalogo completo CDS Gaia DR3 tramite tasselli progressivi. Trascina per guardare e usa la rotellina per restringere il campo. I dati vengono caricati su richiesta, con limiti di memoria e sorgenti rappresentate. La vista angolare resta separata dalla fusione con NASA e dall'esperimento locale sulle sorgenti luminose. Lo stato distingue le sorgenti caricate dalla copertura totale dell'archivio.
+Seleziona **Gaia DR4** accanto a **Mappa combinata** per aprire il rilievo angolare. La panoramica comprende 3.722 sorgenti fino alla magnitudine Gaia G = 5,5. Ingrandendo si caricano i tasselli regionali, che insieme alla panoramica coprono 61.430 sorgenti fino a G = 8 su tutto il cielo. Le posizioni ICRS si riferiscono all’epoca J2017.5.
 
-**Mappa combinata** riapre la mappa completa dal Sistema Solare o dalle altre scale di riferimento. Il comando **Gaia DR3** prepara la regione osservata prima della dissolvenza; **Torna alla mappa** ripristina la precedente inquadratura. I cataloghi mantengono le rispettive epoche: non viene simulata una trasformazione fisica fra i due rilievi.
+**Torna alla mappa** ripristina la vista precedente e l’inquadratura. Per campi di raggio fino a 2°, l’app richiede all’archivio Gaia fino a 1.500 sorgenti in ordine di luminosità.
 
-La vista Gaia DR3 apre una panoramica locale (G ≤ 5,5, circa 493 KiB prima della compressione). Se il servizio HiPS non risponde, i campi con raggio fino a 2° caricano al massimo 1.500 sorgenti dal mirror VizieR di Harvard. Lo stato indica la provenienza dei dati e il limite raggiunto.
+Se l’archivio blocca l’accesso diretto del browser, seleziona **Campo di archivio più profondo → Apri CSV del campo**, poi **Visualizza CSV di archivio**. Due campi profondi, in Orione e al centro della Galassia, si caricano anche dal sito.
 
-[Studio per Gaia completo](GAIA_STREAMING_STUDY.md) e [note sui dati Gaia](DATA_GAIA_DR3.md).
+[Dati Gaia DR4, copertura e riproducibilità](DATA_GAIA_DR4.md) · [Studio precedente sull’architettura](GAIA_STREAMING_STUDY.md)
 
-## Esperimento immagini ufficiali e Gaia DR3
+## Immagini ufficiali e confronto dei cataloghi Gaia
 
 Seleziona un oggetto e apri **Immagini d’archivio** per le osservazioni ESA/Hubble verificate o una ricerca esplicita nella raccolta NASA. Le immagini conservano inquadratura completa, crediti, bande osservative e fonti. [Copertura e archivi](OFFICIAL_IMAGES.md).
 
-**Impostazioni → Gaia DR3** attiva il sottoinsieme opzionale su tutto il cielo **G ≤ 6**, con 6.764 sorgenti ESA. **Copertura Gaia e corrispondenze**, anche nelle sezioni del catalogo, mostra 4.986 associazioni a voci NASA, 83 sorgenti aggiuntive e 1.695 voci escluse in attesa di verifica. Identificatori e misure NASA restano conservati; le misure native Gaia sono separate. [Dati e metodo](DATA_GAIA_DR3.md).
+**Impostazioni → Gaia DR4** include le sorgenti luminose nella ricerca e nella mappa combinata. Il confronto copre tutte le 6.595 sorgenti DR4 con G ≤ 6. Associa 4.784 sorgenti alle voci NASA esistenti, aggiunge 60 sorgenti e ne conserva 1.751 per la verifica. Identificatori e misure dei due cataloghi restano distinguibili. [Criteri di associazione e verifica](DATA_GAIA_DR4.md)
 
 ## Aspetto dei corpi celesti
 

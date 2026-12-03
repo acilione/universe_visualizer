@@ -5,7 +5,7 @@ import { createGaiaStreamedSky, gaiaViewCone, streamedGaiaObject, GAIA_SURVEY } 
 import { equatorialVector } from '../src/sky-math.js';
 
 const close=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} != ${b}`);
-const row=(index=0,extra={})=>({sourceId:(9007199254740992n+BigInt(index)).toString(),raDeg:83.8,decDeg:-5.4,refEpoch:2016,
+const row=(index=0,extra={})=>({sourceId:(9007199254740992n+BigInt(index)).toString(),raDeg:83.8,decDeg:-5.4,refEpoch:2017.5,unreliableAstrometry:0,
   pmRaMasYr:null,pmDecMasYr:null,parallaxMas:10,parallaxErrorMas:.1,ruwe:1.1,gMag:14.2,bpRp:.9,
   inQsoCandidates:false,inGalaxyCandidates:false,...extra});
 class MockWorker {
@@ -26,11 +26,11 @@ function rayAt(f,position){f.root.updateMatrixWorld(true);const origin=f.root.lo
 test('streamed Gaia retains exact 64-bit identities, native astrometry and honest distance quality',()=>{
   const first=streamedGaiaObject(row()),second=streamedGaiaObject(row(1));
   assert.notEqual(first.id,second.id);assert.equal(first.gaiaSourceId,'9007199254740992');assert.equal(second.gaiaSourceId,'9007199254740993');
-  assert.equal(first.positionEpoch,2016);assert.equal(first.positionPropagated,false);assert.equal(first.raDeg,83.8);assert.equal(first.gaiaData.raDeg,83.8);
+  assert.equal(first.positionEpoch,2017.5);assert.equal(first.positionPropagated,false);assert.equal(first.raDeg,83.8);assert.equal(first.gaiaData.raDeg,83.8);
   assert.equal(first.magnitudeBand,'G');assert.equal(first.colorIndex,null);assert.equal(first.positionKind,'sky-projection');
   close(new THREE.Vector3(...first.position).length(),60);close(first.distanceLy,326.1563777);
   const moved=streamedGaiaObject(row(2,{raDeg:0,decDeg:0,pmRaMasYr:1000,pmDecMasYr:0}));
-  close(moved.raDeg,0);assert.equal(moved.positionEpoch,2016);assert.equal(moved.positionPropagated,false);assert.equal(moved.gaiaData.raDeg,0);assert.equal(moved.gaiaData.referenceEpoch,2016);assert.equal(moved.pmRaMasYr,1000);
+  close(moved.raDeg,0);assert.equal(moved.positionEpoch,2017.5);assert.equal(moved.positionPropagated,false);assert.equal(moved.gaiaData.raDeg,0);assert.equal(moved.gaiaData.referenceEpoch,2017.5);assert.equal(moved.pmRaMasYr,1000);
   for(const changes of [{parallaxMas:-2},{parallaxMas:0},{parallaxErrorMas:null},{ruwe:2},{ruwe:null}]){
     const object=streamedGaiaObject(row(3,changes));assert.equal(object.distanceLy,null);assert.equal(object.distanceEstimate,false);
   }
@@ -72,7 +72,7 @@ test('GPU source count is bounded and one indexed batch resolves selected catalo
     assert.ok(f.points.geometry.attributes.position.count<=12000);assert.equal(f.view.targets.length,1);
     const chosen=records[3456],position=equatorialVector(chosen.raDeg,chosen.decDeg,60);
     const hits=rayAt(f,position).intersectObjects(f.view.targets,false);
-    assert.equal(hits.length,1);assert.equal(hits[0].dataObject.id,'gaia-dr3-'+chosen.sourceId);
+    assert.equal(hits.length,1);assert.equal(hits[0].dataObject.id,'gaia-dr4-'+chosen.sourceId);
     const object=f.view.resolve(hits[0].dataObject);assert.equal(object.gaiaData.sourceId,chosen.sourceId);assert.equal(object.mag,chosen.gMag);
     assert.ok(f.points.userData.pickStats.candidates<400,'selection examines nearby index buckets rather than the entire catalogue');
     const attributes={...f.points.geometry.attributes};f.worker.emit({records:[row(0)],loading:false});
@@ -87,14 +87,14 @@ test('selection preserves the exact source after a tile update reorders or evict
     const source=row(4,{raDeg:0,decDeg:0}),other=row(5,{raDeg:90,decDeg:0});
     f.worker.emit({records:[source,other]});const proxy=rayAt(f,[60,0,0]).intersectObjects(f.view.targets,false)[0].dataObject;
     f.worker.emit({records:[other,source]});assert.equal(f.view.resolve(proxy).gaiaData.sourceId,source.sourceId);
-    f.worker.emit({records:[other]});const selected=f.view.resolve(proxy);assert.equal(selected.gaiaData.sourceId,source.sourceId);assert.equal(selected.name,'Gaia DR3 '+source.sourceId);
+    f.worker.emit({records:[other]});const selected=f.view.resolve(proxy);assert.equal(selected.gaiaData.sourceId,source.sourceId);assert.equal(selected.name,'Gaia DR4 '+source.sourceId);
   }finally{f.view.dispose();}
 });
 
 test('view requests wait for a stable field and avoid network work during continuous movement',()=>{
   const f=fixture();
   try{
-    assert.equal(f.worker.messages[0].type,'init');assert.equal(f.worker.messages[0].options.maxCacheBytes,24*1024*1024);
+    assert.equal(f.worker.messages[0].type,'init');assert.equal(f.worker.messages[0].options.maxSources,12000);
     for(let i=0;i<10;i++){f.camera.rotation.y+=.3;f.view.update(.12,f.camera,f.root);}
     assert.equal(f.worker.messages.filter(message=>message.type==='view').length,0);
     f.tick();assert.equal(f.worker.messages.filter(message=>message.type==='view').length,1);
@@ -111,7 +111,7 @@ test('changing quality keeps buffer capacity bounded and requests the smaller wo
     f.view.setQuality('low',1.25);
     assert.equal(f.view.diagnostics.maxSources,6000);assert.ok(f.points.geometry.drawRange.count<=6000);
     assert.equal(f.points.material.uniforms.uPixelRatio.value,1.25);
-    assert.equal(f.worker.messages.filter(message=>message.type==='init').at(-1).options.maxSources,6000);
+    assert.equal(f.worker.messages.filter(message=>message.type==='budget').at(-1).options.maxSources,6000);
     f.view.setQuality('high',2);assert.equal(f.view.diagnostics.maxSources,12000);assert.ok(f.points.geometry.attributes.position.count<=12000);
   }finally{f.view.dispose();}
 });
@@ -154,7 +154,7 @@ test('Universe leaves and re-enters the streamed sky without retaining its worke
 });
 
 
-test('high-proper-motion sources remain in their native HiPS cone at arcminute-scale zoom',()=>{
+test('high-proper-motion sources remain in their native DR4 sky cone at arcminute-scale zoom',()=>{
   const f=fixture();
   try{
     const source=row(17,{pmRaMasYr:10000,pmDecMasYr:5000});
@@ -163,8 +163,8 @@ test('high-proper-motion sources remain in their native HiPS cone at arcminute-s
     const cone=f.view.diagnostics.lastCone;assert.ok(cone.radiusDeg<.04);
     f.worker.emit({records:[source]});
     const hit=rayAt(f,native.clone().multiplyScalar(60).toArray()).intersectObjects(f.view.targets,false)[0];
-    assert.ok(hit,'request and rendered direction share the native J2016 tile epoch');
-    const object=f.view.resolve(hit.dataObject);assert.equal(object.positionEpoch,2016);assert.equal(object.pmRaMasYr,10000);
+    assert.ok(hit,'request and rendered direction share the native J2017.5 tile epoch');
+    const object=f.view.resolve(hit.dataObject);assert.equal(object.positionEpoch,2017.5);assert.equal(object.pmRaMasYr,10000);
     const centre=new THREE.Vector3(...equatorialVector(cone.raDeg,cone.decDeg));
     assert.ok(THREE.MathUtils.radToDeg(centre.angleTo(new THREE.Vector3(...object.position).normalize()))<=cone.radiusDeg);
   }finally{f.view.dispose();}
@@ -175,7 +175,7 @@ test('late worker revisions cannot replace the working set after a quality chang
   try{
     const oldRevision=f.worker.messages[0].revision;
     f.worker.emit({records:[row()]},{revision:oldRevision});f.view.setQuality('low');
-    const revision=f.worker.messages.filter(message=>message.type==='init').at(-1).revision;
+    const revision=f.worker.messages.filter(message=>message.type==='budget').at(-1).revision;
     f.worker.emit({records:[row(2)],loading:false},{revision});
     const count=f.statuses.length;
     f.worker.emit({records:[row(3)],loading:false},{revision:oldRevision});

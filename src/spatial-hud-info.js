@@ -12,7 +12,7 @@ function sourceLabel(object) {
   // A matched Gaia record supplements a NASA row; its native observations must
   // not be silently substituted for the NASA measurements displayed here.
   if (nasa) return `NASA HEASARC · ${nasa}`;
-  if (object.gaiaCatalogue || object.catalogue === 'gaia-dr3') return object.gaiaStreamed ? 'ESA Gaia DR3 · CDS' : 'ESA Gaia DR3';
+  if (object.gaiaCatalogue || object.catalogue === 'gaia-dr4') return 'ESA Gaia DR4';
   const source = text(object.source);
   if (/^https:\/\/exoplanetarchive\.ipac\.caltech\.edu(?:\/|$)/i.test(source)) return 'NASA Exoplanet Archive';
   if (/^https:\/\/ssd\.jpl\.nasa\.gov(?:\/|$)/i.test(source)) return 'NASA / JPL';

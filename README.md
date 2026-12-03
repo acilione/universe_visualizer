@@ -20,7 +20,7 @@ npm run build
 npm run preview -- --port 5174
 ```
 
-The application needs no account, API key or backend. Core catalogues and planet textures are bundled locally; the full Gaia survey requires an internet connection. The combined catalogue loads at startup.
+The atlas runs on static HTTPS hosting. Catalogue tiles and planet textures load from the site. Deeper Gaia fields use the public ESA archive.
 
 ## Default view and Gaia streaming
 
@@ -28,17 +28,17 @@ The normal atlas and immersive entry default to the combined planets, moons, sta
 
 Star and nebula catalogues are fetched, parsed and cross-matched in a dedicated Web Worker. The worker returns bounded batches; the map fills its existing GPU buffers progressively while planets and navigation remain available. Loading shows its progress and respects object-layer choices. Leaving the combined map cancels its unfinished geometry work. VR background geometry is prepared only when needed. Browsers that cannot start a worker use cooperative processing.
 
-**Gaia DR3** beside **Combined map**, or **Catalogue sections > Gaia DR3 (Full sky, streamed detail)**, opens on-demand access to the full CDS Gaia DR3 catalogue. Drag to look and scroll to resolve a smaller field. A worker loads only relevant progressive sky tiles, with fixed source and memory budgets. Source information preserves exact Gaia identifiers and native astrometry; the status distinguishes loaded sources from total archive coverage. This angular survey is separate from NASA catalogue merging and the optional bundled bright-source experiment.
+Select **Gaia DR4** beside **Combined map** to open the angular sky survey. The overview contains 3,722 sources through Gaia G magnitude 5.5. Zooming loads regional tiles covering 61,430 sources through G = 8 across the sky. The Gaia view uses native ICRS positions at epoch J2017.5.
 
-**Combined map** returns from the Solar System or another reference scale to the full map. The **Gaia DR3** control prepares the requested sky region before a short fade. It keeps the viewing direction or selected astronomical source, and **Back to map** restores the previous view and camera. Catalogue epochs remain unchanged; this is not a cross-match or a 3D interpolation between surveys.
+**Back to map** restores the previous atlas view and camera. In a field with radius at most 2°, the sky worker requests up to 1,500 of the brightest sources from the Gaia archive. When the archive blocks direct browser access, choose **Deeper archive field → Open field CSV**, then **Display archive CSV**. Deep fields around Orion and the Galactic Centre also load from the site.
 
-[Full-Gaia architecture study](GAIA_STREAMING_STUDY.md) covers static hosting, service limits, level of detail, 3D distance uncertainty, and preparation for DR4. [Gaia data notes](DATA_GAIA_DR3.md) describe the implemented modes.
+[Gaia DR4 data, coverage and reproduction](DATA_GAIA_DR4.md) · [Earlier streaming architecture study](GAIA_STREAMING_STUDY.md)
 
-## Official imagery and Gaia DR3 experiment
+## Official imagery and Gaia catalogue comparison
 
 Select an object and open **Archive images** for verified ESA/Hubble observations or an explicit NASA Image Library search. Images retain their full framing, credits, wavelengths and source links. [Archive sources and coverage](OFFICIAL_IMAGES.md).
 
-Open **Settings → Gaia DR3** to enable the optional all-sky **G ≤ 6** subset (6,764 ESA sources). **Gaia coverage and cross-matches**, also available in Catalogue sections, reports **4,986 NASA associations**, **83 additional sources** and **1,695 withheld records**. NASA values and IDs remain intact; native Gaia measurements are shown separately. This is a bounded DR3 experiment. [Data, matching policy and reproduction](DATA_GAIA_DR3.md).
+**Settings → Gaia DR4** includes the bright-source comparison in combined-map search and rendering. The comparison accounts for all 6,595 DR4 sources with G ≤ 6. It associates 4,784 with existing NASA catalogue entries, adds 60 sources and withholds 1,751 for review. Each association retains the original catalogue identifiers and measurements. [Matching policy and audit](DATA_GAIA_DR4.md)
 
 ## Celestial-body rendering
 
@@ -69,7 +69,6 @@ Drag to orbit and scroll or pinch to zoom. Select a planet or moon to inspect it
 
 **Stars** and **Nebulae** below the search control open the NASA catalogue filters; they are also available in **Catalogue sections** and the search dialog. Search accepts object names, aliases and catalogue identifiers. All matching results are paginated. **Catalogue data** opens the full scientific record. Existing HYG stars receive supplementary NASA information through HIP identity or an unambiguous positional match; their map coordinates retain HYG provenance.
 
-The Gaia DR3 view starts with a local bright-source overview (G ≤ 5.5, about 493 KiB before compression) while CDS streams detail. When the HiPS service is unavailable, zoom to a field radius of 2° or less to retrieve up to 1,500 sources per field from the Harvard VizieR mirror. The status identifies the data in view and reports capped responses. Both remote paths run in the catalogue worker. [CDS Gaia DR3](https://cdsarc.cds.unistra.fr/viz-bin/cat/I/355)
 
 The **NASA catalogue sky** places objects by equatorial direction on a reference sphere. Nebula clouds are illustrative angular extents, not photographs or measured three-dimensional shapes. Known distances remain in the information cards; unknown distances remain unavailable. The view supports zoom, immersive mode and VR.
 
