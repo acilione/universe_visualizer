@@ -272,6 +272,7 @@ function objectMarkup(object, isModal = false) {
       <button class="focus-button" data-action="focus"${(object.nasaCatalogue || object.gaiaCatalogue) && (!Number.isFinite(object.raDeg) || !Number.isFinite(object.decDeg)) ? ' disabled' : ''}>${icon(canDive ? 'arrow-right' : 'focus')}${object.nasaCatalogue || object.gaiaCatalogue ? t("Locate in sky","Localizza nel cielo") : moon ? t("Inspect moon","Osserva il satellite") : planet ? t("Inspect planet","Osserva il pianeta") : canDive ? t("Open ","Apri ") + escape(scales[object.targetScale].name) : t("Focus","Metti a fuoco")}</button>
       ${moon ? `<button class="moon-parent-button" data-object="${escape(object.parentId)}" data-object-scale="0">${icon('arrow-right')}${t("Return to ","Torna a ")}${escape(object.parentName)}</button>` : ''}
       <button class="planet-details-button" data-action="official-images">${icon('telescope')}${t("Archive images","Immagini d\u2019archivio")}</button>
+      ${moon && isModal ? `<a class="object-source" href="https://ssd.jpl.nasa.gov/sats/ephem/" target="_blank" rel="noopener noreferrer">${t('JPL satellite ephemeris','Effemeridi dei satelliti JPL')} <span data-moon-kernel>${escape(object.moonState?.kernel?.toUpperCase() || '')}</span> ↗</a>` : ''}
       ${nasa ? celestialSourceLinks(object) : ''}
       <a class="object-source" href="${escape(object.source || scale.source)}" target="_blank" rel="noopener noreferrer">${t("Scientific source ↗","Fonte scientifica ↗")}</a>
     </div>`;
@@ -692,7 +693,7 @@ function openPlanets(parentId = '') {
     <div id="planet-results" class="planet-results"></div>
     <div class="catalog-pagination"><button data-catalog-page="previous" aria-label="${t("Previous page","Pagina precedente")}">${t("← Previous","← Precedenti")}</button><span id="planet-page"></span><button data-catalog-page="next" aria-label="${t("Next page","Pagina successiva")}">${t("Next →","Successivi →")}</button></div>
     <p class="catalog-provenance"><a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive</a>${t(" · Catalogue retrieved "," · Catalogo del ")}${escape(catalogDate)}${t(". All confirmed exoplanets in PSCompPars at retrieval. Unconfirmed candidates are excluded. Exoplanet surfaces are illustrative.",". Tutti gli esopianeti confermati nella tabella PSCompPars alla data di acquisizione. I candidati non confermati non sono inclusi. Gli esopianeti hanno un aspetto illustrativo.")}</p>
-    <p class="catalog-provenance"><a href="${escape(moonCatalogMetadata.sources[0])}" target="_blank" rel="noopener noreferrer">NASA / JPL</a>${t(" · Selected major natural satellites. Schematic orbital separations, display sizes and phases."," · Selezione dei principali satelliti naturali. Separazioni orbitali, dimensioni e fasi schematiche.")}</p>`);
+    <p class="catalog-provenance"><a href="${escape(moonCatalogMetadata.sources[0])}" target="_blank" rel="noopener noreferrer">NASA / JPL</a>${t(" · Selected natural satellites. JPL ephemerides supply dated directions. Display sizes and separations use compressed scales."," · Satelliti naturali selezionati. Le effemeridi JPL forniscono le direzioni per la data indicata. Dimensioni e separazioni usano scale compresse.")}</p>`);
   renderPlanets();
   $('#planet-search').addEventListener('input', event => { planetBrowser.query = event.target.value; planetBrowser.page = 0; renderPlanets(); });
   $('#moon-parent').addEventListener('change', event => { planetBrowser.parentId = event.target.value; planetBrowser.page = 0; renderPlanets(); });
@@ -1433,6 +1434,7 @@ try {
         return;
       }
       document.querySelectorAll('[data-moon-position]').forEach(node=>{node.textContent=moonPositionLabel(object);});
+      document.querySelectorAll('[data-moon-kernel]').forEach(node=>{node.textContent=object.moonState?.kernel?.toUpperCase() || '';});
       document.querySelectorAll('[data-moon-note]').forEach(node=>{node.textContent=object.positionNote;});
     },
     onScale: updateScale,

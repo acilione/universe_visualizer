@@ -522,10 +522,15 @@ export class Universe {
       if (!visual) continue;
       const marker = visual.parent, object = marker.userData.object;
       if (!object) continue;
-      if (inspecting?.id === record.id && !this.cameraFlight && !this.preview?.isActive && !this.xr.isPresenting) {
+      if (inspecting?.id === record.id && !this.preview?.isActive && !this.xr.isPresenting) {
         const movement = vec(record.position).sub(marker.position);
-        this.controls.target.add(movement);
-        this.camera.position.add(movement);
+        if (this.cameraFlight) {
+          this.cameraFlight.targetTo.add(movement);
+          this.cameraFlight.to.add(movement);
+        } else {
+          this.controls.target.add(movement);
+          this.camera.position.add(movement);
+        }
       }
       if (record.bodyKind==='moon') {
         object.moonState=record.moonState;

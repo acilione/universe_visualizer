@@ -42,7 +42,9 @@ try {
   const focused=await page.evaluate(()=>({id:atlas.selected.id,target:atlas.controls.target.toArray(),position:atlas.selected.position,distance:atlas.camera.position.distanceTo(atlas.controls.target),size:atlas.selected.size}));
   assert.equal(await page.evaluate(()=>atlas.selectionRing.visible),false,'close lunar inspection clears the selection ring');
   assert.equal(await page.evaluate(()=>atlas.content.getObjectByName('moon-orbits-earth').visible),false,'close lunar inspection clears orbit guides');
-  assert.equal(focused.id,'moon');assert.deepEqual(focused.target,focused.position);assert.ok(focused.distance>focused.size&&focused.distance<2);
+  assert.equal(focused.id,'moon');
+  assert.ok(Math.hypot(...focused.target.map((value,k)=>value-focused.position[k]))<1e-9,'Camera stays centred on the moving Moon');
+  assert.ok(focused.distance>focused.size&&focused.distance<2);
   await page.evaluate(()=>{
     const hit=atlas.targets.find(target=>target.userData.object.id==='moon');
     const point=hit.getWorldPosition(atlas.controls.target.clone()).project(atlas.camera);

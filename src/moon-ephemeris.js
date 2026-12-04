@@ -50,7 +50,7 @@ export function createMoonEphemeris(ids, fetchImpl=fetch) {
 // Cubic Hermite interpolation in km and km/s. The tangent also defines the local orbital plane.
 export function moonStateAt(week, id, utcMs) {
   if (!week || utcMs < week.start || utcMs >= week.start + WEEK) return null;
-  const {stepMinutes,states} = week.moons[id];
+  const {stepMinutes,states,kernel} = week.moons[id];
   const seconds = stepMinutes * 60;
   const sample = (utcMs-week.start)/(seconds*1000);
   const index = Math.floor(sample), t = sample - index, t2=t*t, t3=t2*t;
@@ -66,5 +66,5 @@ export function moonStateAt(week, id, utcMs) {
   const dr = v.reduce((sum,n,k)=>sum+n*radial[k],0);
   const transverse = v.map((n,k)=>n-dr*radial[k]);
   const speed = Math.hypot(...transverse);
-  return {utcMs, distanceKm, radial, tangent:transverse.map(n=>n/speed)};
+  return {utcMs, kernel, distanceKm, radial, tangent:transverse.map(n=>n/speed)};
 }
