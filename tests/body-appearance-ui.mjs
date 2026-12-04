@@ -1,3 +1,4 @@
+import { openInspector } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -36,6 +37,7 @@ try {
     visual.userData.surface.rotation.y = Math.PI * .8;
     visual.userData.surface.userData.staticOrientation = true;
   });
+  await openInspector(page);
   await page.locator('#object-card [data-action="focus"]').click();
   await page.waitForFunction(() => !window.__appearanceSmoke.universe.cameraFlight);
   const solar = await page.evaluate(async () => {
@@ -61,6 +63,7 @@ try {
   assert.match(solar.observation, /^2026-09-21/);
   await page.screenshot({ path: 'test-results/body-appearance-ui-sun.png' });
   await expect(page.locator('#object-card [data-action="object"]')).toHaveText('Sun data');
+  await openInspector(page);
   await page.locator('#object-card [data-action="object"]').click();
   await expect(page.locator('#modal-body h2')).toHaveText('Sun');
   await expect(page.locator('.appearance-data')).toContainText('21 September 2026');
@@ -73,6 +76,7 @@ try {
 
   await selectThroughSearch('Janus', 'janus');
   await page.waitForFunction(() => window.__appearanceSmoke.universe.bodyVisuals.get('janus')?.userData.modelLoadStatus === 'ready');
+  await openInspector(page);
   await page.locator('#object-card [data-action="focus"]').click();
   await page.waitForFunction(() => !window.__appearanceSmoke.universe.cameraFlight);
   const janus = await page.evaluate(() => {
@@ -88,6 +92,7 @@ try {
   assert.equal(janus.color, 'a7a6a2');
   assert.equal(janus.map, null, 'no global photographic albedo map is fabricated');
   await page.screenshot({ path: 'test-results/body-appearance-ui-janus.png' });
+  await openInspector(page);
   await page.locator('#object-card [data-action="object"]').click();
   await expect(page.locator('#modal-body h2')).toHaveText('Janus');
   await expect(page.locator('.appearance-data')).toContainText('Cassini ISS scientific shape model');

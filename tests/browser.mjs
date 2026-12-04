@@ -1,3 +1,4 @@
+import { chooseScale } from './map-controls.mjs';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -26,9 +27,22 @@ try {
  for(const layer of ['planets','stars','nebulae'])await expect(page.locator(`#combined-desktop-layers [data-object-layer="${layer}"]`)).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#renderer-status')).toHaveText('3D RENDERER ACTIVE');
  console.log('PASS: hosted build starts with planets, stars and nebulae enabled in the combined map');
+ const inspector = page.locator('.selection-inspector');
+ await expect(inspector.locator('summary')).toContainText('Sun');
+ await expect(page.locator('#object-card')).toBeHidden();
+ await inspector.locator('summary').click();
+ await expect(page.locator('#object-card [data-action="object"]')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(inspector.locator('summary')).toBeFocused();
+ const scales = page.locator('.scale-picker summary');
+ await scales.focus();
+ await page.keyboard.press('Space');
+ await expect(page.locator('.scale-picker [data-scale="0"]')).toBeVisible();
+ await expect(page.locator('.app-shell')).toHaveClass(/combined-view/);
+ await page.keyboard.press('Escape');
+ await expect(scales).toBeFocused();
  // Reference-scale and host-system checks explicitly leave the combined view.
- await page.locator('[data-action="cosmic-scales"]').click();
- await page.locator('[data-scale="0"]').click();
+ await chooseScale(page, 0);
  await expect(page.locator('[data-scale="0"]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('.app-shell')).not.toHaveClass(/combined-view/);
  await page.screenshot({path:'test-results/planets-overview.png'});
@@ -58,7 +72,7 @@ try {
  await expect(page.locator('#object-card h2')).toHaveText('Earth');
  await page.waitForTimeout(1900);
  await page.screenshot({path:'test-results/earth-close.png'});
- await page.locator('[data-scale="0"]').click();
+ await chooseScale(page, 0);
  await expect(page.locator('#object-card h2')).toHaveText('Earth');
  await page.locator('.immersion-button').click();
  await expect(page.locator('.app-shell')).toHaveClass(/cinematic/,{timeout:6500});
@@ -71,13 +85,17 @@ try {
  await page.locator('[data-action="zoom-in"]').click();
  await page.locator('[data-action="zoom-out"]').click();
  for(let i=1;i<5;i++){
-  await page.locator(`[data-scale="${i}"]`).click();
+  await chooseScale(page, i);
   await expect(page.locator(`[data-scale="${i}"]`)).toHaveAttribute('aria-pressed','true');
   await page.waitForTimeout(1600);
  }
- await page.locator('[data-action="search"]').click();
+ await page.keyboard.press('/');
  await page.locator('#search-input').fill('Wolf 359');
- await page.locator('.search-result').click();
+ await page.keyboard.press('ArrowDown');
+ await expect(page.locator('.search-result').first()).toBeFocused();
+ await page.keyboard.press('ArrowUp');
+ await expect(page.locator('#search-input')).toBeFocused();
+ await page.keyboard.press('Enter');
  await expect(page.locator('#object-card h2')).toHaveText('Wolf 359');
  const missing=snapshot.planets.find(p=>p.distancePc===null);
  await page.locator('[data-action="search"]').click();

@@ -39,6 +39,7 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
   const hits = [], targets = [], pressed = new Set(), listeners = [];
   const diagnostics = { picks: 0, paints: 0, lastPickMs: 0, maxPickMs: 0 };
   let enabled = true, disposed = false, pointerInside = false, pointerUsed = false, touch = false;
+  let pendingTap = null, tapUntil = 0;
   let object = null, info = null, currentHit = null, candidate = null, candidateAge = 0, lossAge = 0, acquired = false;
   const motionStamp = value => value?.moonState ? Math.floor(value.moonState.utcMs/60000) : value?.positionEpoch;
   let displayedStamp;
@@ -50,11 +51,22 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
     const rect = canvas.getBoundingClientRect();
     if (rect.width && rect.height) pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
   }
-  listen(canvas, 'pointermove', trackPointer);
-  listen(canvas, 'pointerdown', event => { trackPointer(event); pressed.add(event.pointerId); reset(); });
+  listen(canvas, 'pointermove', event => {
+    trackPointer(event);
+    if (pendingTap && Math.hypot(event.clientX - pendingTap.x, event.clientY - pendingTap.y) > 6) pendingTap = null;
+  });
+  listen(canvas, 'pointerdown', event => {
+    trackPointer(event); pressed.add(event.pointerId); reset();
+    pendingTap = touch && pressed.size === 1 ? { id:event.pointerId, x:event.clientX, y:event.clientY } : null;
+    tapUntil = 0;
+  });
   listen(canvas, 'pointerleave', () => { pointerInside = false; });
-  listen(win, 'pointerup', event => { pressed.delete(event.pointerId); nextPick = 0; });
-  listen(win, 'pointercancel', event => { pressed.delete(event.pointerId); pointerInside = false; reset(); });
+  listen(win, 'pointerup', event => {
+    pressed.delete(event.pointerId); nextPick = 0;
+    if (pendingTap?.id === event.pointerId) tapUntil = performance.now() + 3000;
+    pendingTap = null;
+  });
+  listen(win, 'pointercancel', event => { pressed.delete(event.pointerId); pendingTap = null; pointerInside = false; reset(); });
   listen(win, 'blur', () => { pressed.clear(); pointerInside = false; reset(); });
   listen(doc, 'visibilitychange', () => { if (doc.hidden) { pressed.clear(); reset(); } });
 
@@ -103,11 +115,11 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
     for (const target of getTargets()) if (visible(target) && (!target.isPoints || target.userData.indexedCatalogue)) targets.push(target);
     if (!targets.length) return null;
     camera.updateWorldMatrix(true, false);
-    if (mode.spatial || touch || !pointerUsed || doc.pointerLockElement === canvas) {
+    if (mode.spatial || (mode.immersive && (touch || !pointerUsed)) || doc.pointerLockElement === canvas) {
       camera.getWorldPosition(origin); camera.getWorldDirection(direction);
       raycaster.set(origin, direction);
     } else {
-      if (!pointerInside) return null;
+      if (!pointerInside && !touch) return null;
       raycaster.setFromCamera(pointer, camera);
     }
     raycaster.near = Math.max(.001, camera.near || .001); raycaster.far = camera.far || 1500;
@@ -177,6 +189,12 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
     if (!enabled || doc.hidden) { if (group.visible || object) reset(); return; }
     const mode = getMode(), modeKey = `${!!mode.xr}:${!!mode.spatial}:${!!mode.immersive}`;
     if (lastMode !== modeKey) { lastMode = modeKey; reset(); }
+    // Keep an idle map clear. A tap briefly inspects its location after the finger lifts.
+    const inspecting = touch ? tapUntil > performance.now() : pointerInside;
+    if (!mode.spatial && !mode.immersive && !inspecting) {
+      if (group.visible || candidate || object) reset();
+      return;
+    }
     // Visibility/gesture checks also clear stale retained hits before another pick.
     if (pressed.size || isBlocked() || currentHit && !visible(currentHit.object)) { reset(); return; }
     const camera = getCamera();
@@ -194,13 +212,13 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
         candidate = null; candidateAge = 0; lossAge += .1;
         if (lossAge >= .3) acquired = false;
       }
-      canShow = !pointerUsed || pointerInside || mode.spatial || touch;
+      canShow = mode.spatial || inspecting || (mode.immersive && (!pointerUsed || touch));
     }
     if (object && (language !== getLanguage() || motionStamp(object)!==displayedStamp)) { info = hudObjectInfo(object); language = getLanguage(); displayedStamp=motionStamp(object); paint(); }
     const goal = object && acquired && canShow ? 1 : 0;
     opacity = reducedMotion ? goal : THREE.MathUtils.damp(opacity, goal, goal ? 14 : 18, delta);
     if (opacity < .005) { opacity = 0; if (!acquired) object = info = currentHit = null; }
-    const reticle = canShow && (mode.spatial || !pointerUsed || touch);
+    const reticle = canShow && (mode.spatial || (mode.immersive && (!pointerUsed || touch)));
     group.visible = (opacity > 0 || reticle) && layout(camera, mode, reducedMotion);
     panel.visible = opacity > 0 && Boolean(object); panel.material.opacity = opacity;
     lines.material.opacity = object ? .8 * opacity : .28;

@@ -1,3 +1,4 @@
+import { openInspector } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -29,8 +30,8 @@ try {
     await expect(modal).not.toBeVisible();
   }
   async function search(scope = 'all') {
-    const action = scope === 'stars' ? 'nasa-stars' : scope === 'nebulae' ? 'nasa-nebulae' : 'search';
-    await page.locator('[data-action="' + action + '"]').first().click();
+    await page.locator('[data-action="search"]').click();
+    if (scope !== 'all') await page.locator(`[data-search-scope="${scope}"]`).click();
     await expect(modal).toBeVisible();
     await expect(page.locator('#search-results')).toHaveAttribute('aria-busy', 'false', { timeout: 90000 });
     await expect(page.locator('[data-action="retry-nasa"]')).toBeHidden();
@@ -52,6 +53,7 @@ try {
     return container.locator('.planet-measurements > div').filter({ hasText: label }).locator('strong');
   }
   async function data() {
+    await openInspector(page);
     await card.locator('[data-action="object"]').click();
     await expect(modal).toBeVisible();
   }

@@ -1,3 +1,4 @@
+import { chooseScale } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -33,8 +34,7 @@ try{
   await page.reload({waitUntil:'networkidle'});await ready(page);await combined(page);
   await expect(page.locator('#combined-desktop-layers [data-object-layer="nebulae"]')).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#combined-desktop-layers [data-object-layer="planets"]')).toHaveAttribute('aria-pressed','true');
-  await page.locator('[data-action="cosmic-scales"]').click();
-  await page.locator('[data-scale="2"]').click();
+  await chooseScale(page, 2);
   await expect(page.locator('#scale-title')).toContainText('Milky Way');
   await page.locator('[data-action="settings"]').first().click();
   await Promise.all([page.waitForEvent('load'),page.locator('#language-setting').selectOption('it')]);await ready(page);
@@ -53,8 +53,7 @@ try{
   await delayed.context().route('**/catalog/nasa-hipparcos.json',async route=>{await gate;await route.continue();});
   await delayed.goto(base,{waitUntil:'domcontentloaded',timeout:90000});await ready(delayed);
   await expect(delayed.locator('#renderer-status')).toHaveText('PREPARING SKY');
-  await delayed.locator('[data-action="cosmic-scales"]').click();
-  await delayed.locator('[data-scale="2"]').click();
+  await chooseScale(delayed, 2);
   await expect(delayed.locator('#scale-title')).toContainText('Milky Way');
   release();
   await delayed.waitForFunction(()=>document.querySelector('#combined-preview-status')?.hidden===true,null,{timeout:90000});

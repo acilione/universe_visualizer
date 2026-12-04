@@ -1,3 +1,4 @@
+import { chooseScale } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -44,8 +45,6 @@ try {
   await expect(page.locator('#scale-title')).toHaveText('Orion.');
   await expect(page.locator('#constellation-status')).toContainText('21 figure stars');
   await expect(page.locator('#object-card')).toContainText('J2000');
-  await expect(page.locator('#scale-slider')).toBeHidden();
-  await expect(page.locator('#scale-slider')).toBeDisabled();
   await expect(page.locator('#map-labels .map-label:visible').first()).toBeVisible();
   await page.screenshot({ timeout:60000, path: 'test-results/constellation-ui-space.png' });
   await expect(page.locator('[data-action="earth-visible"]')).toHaveAttribute('aria-checked', 'true');
@@ -171,10 +170,8 @@ try {
   await page.screenshot({ timeout:60000, path: 'test-results/constellation-ui-mobile-space-earth.png' });
   await page.locator('[data-action="earth-orbit"]').click();
 
-  await page.locator('.cosmic-return').click();
+  await chooseScale(page, 1);
   await expect(page.locator('.app-shell')).not.toHaveClass(/constellation-view/);
-  await expect(page.locator('#scale-slider')).toBeVisible();
-  await expect(page.locator('#scale-slider')).toBeEnabled();
   await expect(page.locator('#constellation-controls')).toBeHidden();
   await expect(page.locator('[data-scale="1"]')).toHaveAttribute('aria-pressed', 'true');
   assert.deepEqual(errors, []);

@@ -1,3 +1,4 @@
+import { chooseScale, openInspector } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -32,6 +33,8 @@ try {
     if (english) assert.doesNotMatch(content, italianLeak, label + ': no Italian text in English UI');
   }
   async function open(action) {
+    if (['about','help'].includes(action)) await page.locator('[data-action="settings"]').click();
+    if (action === 'collections') await page.locator('[data-action="search"]').click();
     await page.locator('[data-action="' + action + '"]').first().click();
     await expect(page.locator('#modal')).toBeVisible();
   }
@@ -73,8 +76,7 @@ try {
   await expect(page.locator('#combined-desktop-layers')).toBeVisible();
   await capture('English combined default with Italian browser locale');
   await page.screenshot({ timeout:60000, path: 'test-results/language-english-main.png' });
-  await page.locator('[data-action="cosmic-scales"]').click();
-  await page.locator('[data-scale="0"]').click();
+  await chooseScale(page, 0);
   await expect(page.locator('#scale-title')).toContainText('Solar System');
   await expect(page.locator('#scale-readout')).toHaveText('60 AU');
   await capture('English Solar System reference scale');
@@ -86,7 +88,7 @@ try {
     await close();
   }
   for (const scale of [1, 2, 3, 4, 0]) {
-    await page.locator('[data-scale="' + scale + '"]').click();
+    await chooseScale(page, scale);
     await capture('English reference scale ' + scale);
   }
   await open('search');
@@ -106,6 +108,7 @@ try {
   await page.locator('#planet-results [data-object="exo-TRAPPIST-1%20e"]').click();
   await expect(page.locator('#object-card h2')).toHaveText('TRAPPIST-1 e');
   await capture('English exoplanet data');
+  await openInspector(page);
   await page.locator('#object-card [data-action="object"]').click();
   await capture('English detailed exoplanet measurements');
   await close();
@@ -150,8 +153,7 @@ try {
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
   await expect(page.locator('#scale-title')).toContainText('Mappa combinata');
   await capture('Italian combined default persists after reload', false);
-  await page.locator('[data-action="cosmic-scales"]').click();
-  await page.locator('[data-scale="0"]').click();
+  await chooseScale(page, 0);
   await expect(page.locator('#scale-title')).toContainText('Sistema Solare');
   await capture('Italian preference persists after reload', false);
   await configureEarthObserver();

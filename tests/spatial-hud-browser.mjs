@@ -29,6 +29,9 @@ try {
     atlas.focusObject(catalog.solar.find(object => object.id === 'earth'));
   });
   await page.waitForFunction(() => !atlas.cameraFlight);
+  await frames(page, 8);
+  assert.equal(await page.evaluate(() => atlas.hud.group.visible), false, 'The map opens clear until the user points at a body');
+  assert.equal(await page.evaluate(() => atlas.hud.diagnostics.picks), 0, 'An idle map does no telemetry picking');
   await page.mouse.move(640, 400);
   await page.waitForFunction(() => atlas.hud.object?.id === 'earth' && atlas.hud.group.visible);
   await page.evaluate(() => atlas.selectObject(catalog.solar.find(object => object.id === 'sun')));

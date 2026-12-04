@@ -100,6 +100,8 @@ La mappa normale riprende dal video `treasure_planet_map_video.mp4` il linguaggi
 
 Cinque scale cosmiche (Sistema Solare, stelle vicine, Via Lattea, Gruppo Locale, rete cosmica), ricerca trasversale, 156 stelle aggiuntive reali da HYG, schede con fonti, livelli attivabili, viaggio guidato, suono sintetizzato localmente e preferenza per animazioni ridotte.
 
+Apri **Oggetto selezionato** per leggere le misure. Sul telefono puoi toccare il nome dell’oggetto nei controlli della vista. **Scale di riferimento** apre la scelta fra le cinque scale. Nella ricerca puoi scorrere i risultati con le frecce e aprirne uno con Invio.
+
 Comandi di base: trascina per orbitare, tasto destro per spostare, rotellina per zoom, `/` ricerca, `1`–`5` scala, `R` ricentra, `Spazio` rotazione, `Esc` chiude le finestre o esce dalla vista libera.
 
 ## Anteprima PC, VR e realtà mista
@@ -176,7 +178,7 @@ Il catalogo **Pianeti e satelliti** include 28 satelliti principali di sei piane
 
 ## Stelle e nebulose NASA
 
-I controlli **Stelle** e **Nebulose**, anche nella ricerca e nelle sezioni del catalogo, consultano gli archivi NASA HEASARC: 118.218 voci Hipparcos, 9.096 voci stellari Bright Star Catalogue e 485 voci nebulari NGC2000. La corrispondenza fra i cataloghi stellari conserva tutti gli identificatori in 118.356 schede. Sono cataloghi completi nelle rispettive selezioni, non un elenco di tutti gli oggetti astronomici conosciuti.
+I filtri **Stelle** e **Nebulose** nella finestra **Cerca nei cataloghi** consultano gli archivi NASA HEASARC: 118.218 voci Hipparcos, 9.096 voci stellari Bright Star Catalogue e 485 voci nebulari NGC2000. La corrispondenza fra i cataloghi stellari conserva tutti gli identificatori in 118.356 schede. Sono cataloghi completi nelle rispettive selezioni, non un elenco di tutti gli oggetti astronomici conosciuti.
 
 La ricerca accetta nomi, denominazioni alternative e identificatori di catalogo. **Dati di catalogo** mostra coordinate, magnitudini, classi spettrali, parallassi e incertezze quando disponibili. Le voci HYG corrispondenti ricevono informazioni NASA mantenendo la provenienza delle coordinate. La vista NASA usa direzioni equatoriali su una sfera di riferimento, senza inventare profondità mancanti; le nebulose sono rappresentazioni illustrative dell’estensione angolare. Zoom, immersione e VR sono disponibili.
 

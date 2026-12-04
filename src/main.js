@@ -2,7 +2,7 @@ import {fieldUrl,FIELD_LIMIT} from './gaia-dr4.js';
 import { announceReady, announceFailure } from './embed.js';
 import { getLanguage, setLanguage, t, locale } from './i18n.js';
 import './style.css';
-import { createIcons, Orbit, Search, Glasses, Maximize2, Minimize2, Plus, Minus, RotateCcw, Move, MousePointer2, Hand, Play, Pause, Volume2, VolumeX, Settings2, CircleHelp, X, ArrowUpRight, ArrowRight, Focus, Sparkles, Grid3X3, Tags, Layers, Info, Globe2, Star, Telescope, Check, ExternalLink } from 'lucide';
+import { createIcons, Orbit, Search, Glasses, Maximize2, Minimize2, Plus, Minus, RotateCcw, Play, Pause, Settings2, CircleHelp, X, ArrowUpRight, ArrowRight, Focus, Sparkles, Layers, Info, Globe2, Star, Telescope, Check, ChevronDown, ExternalLink } from 'lucide';
 import { catalog, scales } from './data.js';
 import { Universe } from './universe.js';
 import { fadeDesktopView } from './desktop-view-transition.js';
@@ -20,7 +20,7 @@ document.documentElement.lang = getLanguage();
 document.title = t('\u00c6THER \u2014 Scientific cosmic atlas', '\u00c6THER \u2014 Atlante cosmico scientifico');
 document.querySelector('meta[name="description"]').content = t('Interactive astronomical catalogues: planets, stars, galaxies, 3D constellations and Earth sky views with WebXR.', 'Cataloghi astronomici interattivi: pianeti, stelle, galassie, costellazioni 3D e cielo terrestre con WebXR.');
 
-const icons = { Orbit, Search, Glasses, Maximize2, Minimize2, Plus, Minus, RotateCcw, Move, MousePointer2, Hand, Play, Pause, Volume2, VolumeX, Settings2, CircleHelp, X, ArrowUpRight, ArrowRight, Focus, Sparkles, Grid3X3, Tags, Layers, Info, Globe2, Star, Telescope, Check, ExternalLink };
+const icons = { Orbit, Search, Glasses, Maximize2, Minimize2, Plus, Minus, RotateCcw, Play, Pause, Settings2, CircleHelp, X, ArrowUpRight, ArrowRight, Focus, Sparkles, Layers, Info, Globe2, Star, Telescope, Check, ChevronDown, ExternalLink };
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`;
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const $ = selector => document.querySelector(selector);
@@ -86,59 +86,55 @@ $('#app').innerHTML = `
     <div class="vignette" aria-hidden="true"></div>
     <div class="labels" id="map-labels" aria-label="${t("Celestial objects on the map","Oggetti celesti sulla mappa")}"></div>
     <header class="topbar">
-      <a class="brand" href="#esplora" aria-label="${t("Æther, cosmic atlas","Æther, atlante cosmico")}"><img src="${import.meta.env.BASE_URL}favicon.svg" alt=""/><div><div class="brand-word">ÆTHER</div><div class="brand-sub">${t("COSMIC ATLAS","ATLANTE COSMICO")}</div></div></a>
-      <nav class="topnav" aria-label="${t("Main navigation","Navigazione principale")}">
-        <button class="active" data-action="explore" aria-current="page">${t("Explore","Esplora")}</button>
-        <button data-action="collections">${t("Catalogue sections","Sezioni del catalogo")}</button>
-        <button data-action="about">${t("The project","Il progetto")} ${icon('arrow-up-right')}</button>
+      <a class="brand" href="#esplora" aria-label="${t("Æther, cosmic atlas","Æther, atlante cosmico")}"><img src="${import.meta.env.BASE_URL}favicon.svg" alt=""/><span class="brand-word">ÆTHER</span></a>
+      <button class="search-button" data-action="search" aria-keyshortcuts="/" aria-label="${t('Search catalogues','Cerca nei cataloghi')}">${icon('search')}<span>${t("Search catalogues","Cerca nei cataloghi")}</span><kbd>/</kbd></button>
+      <nav class="top-actions" aria-label="${t("Map tools","Strumenti della mappa")}">
+        <button class="planet-browser-button" data-action="planets">${icon('globe-2')}<span>${t("Planets & moons","Pianeti e satelliti")}</span></button>
+        <button class="constellation-browser-button" data-action="constellations">${icon('sparkles')}<span>${t("Constellations","Costellazioni")}</span></button>
+        <button class="vr-button" data-action="vr">${icon('glasses')} VR / MR</button>
       </nav>
-      <div class="top-actions"><button class="constellation-browser-button" data-action="constellations" aria-label="${t("Browse constellations","Esplora le costellazioni")}" title="${t("Constellations","Costellazioni")}">${icon('sparkles')}<span>${t("Constellations","Costellazioni")}</span></button><button class="planet-browser-button" data-action="planets" aria-label="${t("Browse planets and moons","Esplora pianeti e satelliti")}" title="${t("Planets & moons","Pianeti e satelliti")}">${icon('globe-2')}<span>${t("Planets & moons","Pianeti e satelliti")}</span></button><span class="live"><span class="status-dot"></span><span id="renderer-status" role="status">${t("3D RENDERER ACTIVE","RENDERER 3D ATTIVO")}</span></span><button class="vr-button" data-action="vr">${icon('glasses')} VR / MR</button></div>
+      <button class="settings-button" data-action="settings" title="${t("Settings","Impostazioni")}" aria-label="${t("Settings","Impostazioni")}">${icon('settings-2')}</button>
     </header>
-    <section class="intro" aria-label="${t("Selected region","Regione esplorata")}">
-      <div class="eyebrow">${t("ASTRONOMICAL CATALOGUES","CATALOGHI ASTRONOMICI")}</div>
-      <h1 id="scale-title">${t('Combined map','Mappa combinata')}</h1>
-      <div class="subtitle" id="scale-subtitle">${t('Solar System model and projected catalogue sky. Independent object layers.','Modello del Sistema Solare e cielo di catalogo proiettato. Categorie indipendenti.')}</div>
-      <div class="catalogue-view-switch" role="group" aria-label="${t('Map navigation','Navigazione della mappa')}">
-        <button data-action="atlas-view" aria-pressed="true">${t('Combined map','Mappa combinata')}</button>
-        <button data-action="gaia-stream" aria-pressed="false">Gaia DR4</button>
-      </div>
-    </section>
-    <aside class="left-panel" aria-label="${t("Map scale and layers","Scala e livelli della mappa")}">
-      <div class="section-heading">${t("REFERENCE FRAME","SISTEMA DI RIFERIMENTO")} ${icon('layers')}</div>
-      <div id="combined-desktop-layers" class="object-layer-switches" role="group" aria-label="${t("Object categories","Categorie di oggetti")}" hidden>${objectLayerButtons()}</div>
-      <section id="gaia-stream-controls" hidden aria-label="${t('Gaia survey status','Stato del rilievo Gaia')}">
-        <p id="gaia-stream-status" class="combined-status" role="status"></p>
-        <button id="gaia-stream-retry" class="planet-details-button" data-action="gaia-stream-retry" hidden>${t('Retry sky loading','Riprova caricamento cielo')}</button>
-        <button class="planet-details-button" data-action="gaia-field">${t('Deeper archive field','Campo di archivio più profondo')}${icon('info')}</button>
-      </section>
-      <section class="constellation-controls" id="constellation-controls" aria-label="${t("Constellation perspective","Prospettiva della costellazione")}" hidden>
-        <button class="constellation-change" data-action="constellations"><span id="constellation-current">${t("Constellations","Costellazioni")}</span>${icon('search')}</button>
-        <div id="constellation-visible" class="constellation-chips" aria-label="${t('Visible constellations','Costellazioni visibili')}"></div>
-        <div id="earth-space-controls" class="earth-space-controls" hidden>
-          <div class="layer-row"><span>${icon('globe-2')}${t("Show Earth","Mostra la Terra")}</span><button class="toggle" role="switch" aria-label="${t("Show Earth","Mostra la Terra")}" aria-checked="true" data-action="earth-visible"></button></div>
-          <button class="earth-perspective-button" data-action="earth-perspective">${icon('focus')}${t("View from Earth","Guarda dalla Terra")}</button>
-          <button class="earth-perspective-button" data-action="earth-orbit" hidden>${icon('orbit')}${t("Return to orbit","Torna a orbitare")}</button>
-          <small>${t("Earth shown at enlarged size at the map origin.","Terra ingrandita all'origine della mappa.")}</small>
+    <div class="map-context">
+      <section class="intro" aria-label="${t("Selected region","Regione esplorata")}">
+        <h1 id="scale-title">${t('Combined map','Mappa combinata')}</h1>
+        <div class="subtitle" id="scale-subtitle">${t('Solar System model and projected catalogue sky. Independent object layers.','Modello del Sistema Solare e cielo di catalogo proiettato. Categorie indipendenti.')}</div>
+        <div class="catalogue-view-switch" role="group" aria-label="${t('Map navigation','Navigazione della mappa')}">
+          <button data-action="atlas-view" aria-pressed="true">${t('Combined map','Mappa combinata')}</button>
+          <button data-action="gaia-stream" aria-pressed="false">Gaia DR4</button>
         </div>
-        <p id="constellation-status" class="constellation-status" aria-live="polite"></p>
-        <button class="observer-adjust" data-action="constellation-observer">${icon('settings-2')}${t("Location and time","Luogo e orario")}</button>
       </section>
-      <div class="scale-list" role="group" aria-label="${t("Select reference scale","Seleziona scala di riferimento")}">
-        ${scales.map((scale, i) => `<button class="scale-button${i === 0 ? ' active' : ''}" data-scale="${i}" aria-pressed="${i === 0}"><span class="node" aria-hidden="true"></span><span>${scale.short}<small>${scale.extent}</small></span><span class="number">0${i + 1}</span></button>`).join('')}
-      </div>
-      <div class="layers"><div class="section-heading">${t("MAP LAYERS","LIVELLI DELLA MAPPA")}</div>
-        ${[['labels',t("Labels","Etichette"),'tags'],['grid',t("Reference grid","Griglia di riferimento"),'grid-3x3'],['particles',t("Particle effects","Effetti particellari"),'sparkles']].map(([name,label,glyph]) => `<div class="layer-row"><span>${icon(glyph)}${label}</span><button class="toggle" role="switch" aria-label="${label}" aria-checked="${state[name]}" data-layer="${name}"></button></div>`).join('')}
-      </div>
-    </aside>
+      <aside class="left-panel" aria-label="${t("Map scale and layers","Scala e livelli della mappa")}">
+        <div id="combined-desktop-layers" class="object-layer-switches" role="group" aria-label="${t("Object categories","Categorie di oggetti")}" hidden>${objectLayerButtons()}</div>
+        <section id="gaia-stream-controls" hidden aria-label="${t('Gaia survey status','Stato del rilievo Gaia')}">
+          <p id="gaia-stream-status" class="combined-status" role="status"></p>
+          <button id="gaia-stream-retry" class="planet-details-button" data-action="gaia-stream-retry" hidden>${t('Retry sky loading','Riprova caricamento cielo')}</button>
+          <button class="planet-details-button" data-action="gaia-field">${t('Deeper archive field','Campo di archivio più profondo')}${icon('info')}</button>
+        </section>
+        <section class="constellation-controls" id="constellation-controls" aria-label="${t("Constellation perspective","Prospettiva della costellazione")}" hidden>
+          <button class="constellation-change" data-action="constellations"><span id="constellation-current">${t("Constellations","Costellazioni")}</span>${icon('search')}</button>
+          <div id="constellation-visible" class="constellation-chips" aria-label="${t('Visible constellations','Costellazioni visibili')}"></div>
+          <div id="earth-space-controls" class="earth-space-controls" hidden>
+            <div class="layer-row"><span>${icon('globe-2')}${t("Show Earth","Mostra la Terra")}</span><button class="toggle" role="switch" aria-label="${t("Show Earth","Mostra la Terra")}" aria-checked="true" data-action="earth-visible"></button></div>
+            <button class="earth-perspective-button" data-action="earth-perspective">${icon('focus')}${t("View from Earth","Guarda dalla Terra")}</button>
+            <button class="earth-perspective-button" data-action="earth-orbit" hidden>${icon('orbit')}${t("Return to orbit","Torna a orbitare")}</button>
+            <small>${t("Earth shown at enlarged size at the map origin.","Terra ingrandita all'origine della mappa.")}</small>
+          </div>
+          <p id="constellation-status" class="constellation-status" aria-live="polite"></p>
+          <button class="observer-adjust" data-action="constellation-observer">${icon('settings-2')}${t("Location and time","Luogo e orario")}</button>
+        </section>
+        <span class="live" hidden><span id="renderer-status" role="status">${t("3D RENDERER ACTIVE","RENDERER 3D ATTIVO")}</span></span>
+      </aside>
+    </div>
     <aside class="right-panel" aria-label="${t("Selected object information","Informazioni sull’oggetto selezionato")}">
-      <button class="search-button" data-action="search">${icon('search')}<span>${t("Search catalogue","Cerca nel catalogo")}</span><kbd>/</kbd></button>
-      <div class="catalogue-shortcuts"><button data-action="nasa-stars">${t("Stars","Stelle")}</button><button data-action="nasa-nebulae">${t("Nebulae","Nebulose")}</button></div>
-      <article class="object-card" id="object-card"></article>
-      <div class="coordinates"><span>${t("J2000 · REFERENCE","J2000 · RIFERIMENTO")}</span><span>${t("ILLUSTRATIVE MAP","MAPPA ILLUSTRATIVA")}</span></div>
+      <details class="selection-inspector">
+        <summary><span>${t("Selected object","Oggetto selezionato")}</span><strong id="selection-name"></strong>${icon('chevron-down')}</summary>
+        <article class="object-card" id="object-card"></article>
+        <div class="coordinates"></div>
+      </details>
     </aside>
-    <div class="center-caption" aria-hidden="true"><div class="galaxy-name" id="region-name">${t("SOLAR SYSTEM","SISTEMA SOLARE")}</div><div class="galaxy-type" id="region-type">${t("SUN, PLANETS AND MAJOR MOONS","SOLE, PIANETI E SATELLITI PRINCIPALI")}</div></div>
     <div class="view-controls" role="group" aria-label="${t("View controls","Controlli di visualizzazione")}">
-      <button class="icon-button mobile-info" data-action="object" title="${t("Object information","Informazioni sull’oggetto")}" aria-label="${t("Object information","Informazioni sull’oggetto")}">${icon('info')}</button>
+      <button class="icon-button mobile-info" data-action="object" title="${t("Object information","Informazioni sull’oggetto")}" aria-label="${t("Object information","Informazioni sull’oggetto")}">${icon('info')}<span id="mobile-selection-name"></span></button>
       <button class="icon-button" data-action="zoom-in" title="${t("Zoom in","Avvicina")}" aria-label="${t("Zoom in","Avvicina")}">${icon('plus')}</button>
       <button class="icon-button" data-action="zoom-out" title="${t("Zoom out","Allontana")}" aria-label="${t("Zoom out","Allontana")}">${icon('minus')}</button>
       <div class="separator"></div>
@@ -147,19 +143,15 @@ $('#app').innerHTML = `
       <button class="immersion-button" data-action="cinema" title="${t("Hide all text · Esc to restore","Nasconde tutte le scritte · Esc per tornare")}" aria-label="${t("Immersive view, hide all text","Vista immersiva, nascondi tutte le scritte")}" aria-pressed="false">${icon('maximize-2')}<span>${t("Immersive view","Vista immersiva")}</span></button>
     </div>
     <section class="bottom-panel" aria-label="${t("Reference scale navigation","Navigazione delle scale")}">
-      <div class="scale-readout"><div class="readout-title">${t("REFERENCE SCALE","SCALA DI RIFERIMENTO")}</div><div class="readout-value" id="scale-readout">${scales[0].extent}</div></div>
-      <div class="journey">
-        <div class="journey-top"><span>${t("Reference scale navigation","Navigazione fra scale di riferimento")}</span><small id="scale-step">01 / 05</small></div>
-        <input id="scale-slider" type="range" min="0" max="4" step="1" value="0" aria-label="${t("Reference scale","Scala di riferimento")}" aria-valuetext="${t("Solar System","Sistema Solare")}"/>
-        <div class="journey-labels"><span>${t("SOLAR SYSTEM","SISTEMA SOLARE")}</span><span>${t("OBSERVABLE UNIVERSE","UNIVERSO OSSERVABILE")}</span></div>
-        <button class="cosmic-return" data-action="cosmic-scales" hidden>${icon('arrow-right')}${t("Return to reference scales","Torna alle scale di riferimento")}</button>
-      </div>
-      <div class="play-area"><button class="play-button" data-action="tour" aria-label="${t("Start scale sequence","Avvia sequenza delle scale")}" aria-pressed="false">${icon('play')}</button><div><strong id="tour-title">${t("Automatic sequence","Sequenza automatica")}</strong><small id="tour-caption">${t("Cycle through five reference scales","Scorri le cinque scale di riferimento")}</small></div></div>
+      <details class="scale-picker">
+        <summary data-action="cosmic-scales">${icon('layers')}<span>${t("Reference scales","Scale di riferimento")}</span>${icon('chevron-down')}</summary>
+        <div class="scale-list" role="group" aria-label="${t("Select reference scale","Seleziona scala di riferimento")}">
+          ${scales.map((scale, i) => `<button class="scale-button" data-scale="${i}" aria-pressed="false"><span>${scale.name}</span><small>${scale.extent}</small>${icon('check')}</button>`).join('')}
+        </div>
+      </details>
+      <button class="play-button" data-action="tour" title="${t("Start scale sequence","Avvia sequenza delle scale")}" aria-label="${t("Start scale sequence","Avvia sequenza delle scale")}" aria-pressed="false">${icon('play')}</button>
+      <span id="scale-readout" class="scale-value"></span>
     </section>
-    <footer class="footer">
-      <div class="footer-controls"><span>${icon('mouse-pointer-2')} ${t("Drag to orbit","Trascina per orbitare")}</span><span>${icon('move')} ${t("Scroll to zoom","Scorri per ingrandire")}</span><span>${icon('hand')} ${t("Hand tracking in VR","Tracciamento mani in VR")}</span></div>
-      <div class="footer-right"><span>${t("J2000 · CATALOGUE COORDINATES","J2000 · COORDINATE DI CATALOGO")}</span><button data-action="sound" aria-pressed="false" aria-label="${t("Enable ambient audio","Attiva suono ambiente")}">${icon('volume-x')}<span id="sound-label">${t("Audio off","Suono off")}</span></button><button data-action="settings" title="${t("Settings","Impostazioni")}" aria-label="${t("Settings","Impostazioni")}">${icon('settings-2')}</button><button data-action="help" title="${t("Controls guide","Guida ai comandi")}" aria-label="${t("Controls guide","Guida ai comandi")}">${icon('circle-help')}</button></div>
-    </footer>
     <button class="exit-cinema" data-action="cinema" aria-label="${t("Show interface","Mostra interfaccia")}">${icon('minimize-2')}</button>
     <section id="preview-hud" class="preview-hud" aria-label="${t("Desktop VR preview controls","Controlli anteprima VR su PC")}" hidden>
       <div class="preview-top">
@@ -183,15 +175,6 @@ $('#app').innerHTML = `
   </main>
   <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><button data-action="close" aria-label="${t("Close dialog","Chiudi finestra")}">${icon('x')}</button></div><div id="modal-body"></div></dialog>
 `;
-
-function positionSidePanel(){
-  const intro=$('.intro');
-  if(intro.offsetHeight)$('.app-shell').style.setProperty('--atlas-sidebar-top',`${intro.offsetTop+intro.offsetHeight+18}px`);
-}
-const introResizeObserver=new ResizeObserver(positionSidePanel);
-introResizeObserver.observe($('.intro'));
-window.addEventListener('resize',positionSidePanel,{passive:true});
-positionSidePanel();
 
 function savePreferences() {
   const { labels, grid, particles, autoRotate, quality, objectLayers, gaiaDr4, mrDimming, spatialHud } = state;
@@ -282,6 +265,9 @@ function renderObject(object) {
   if(!object&&state.scale===6)object={id:'constellations-empty',name:t('Constellations','Costellazioni'),bodyKind:'sky-region',source:state.context?.source};
   if (!object || !object.name) return;
   state.object = object;
+  $('#selection-name').textContent = object.name;
+  $('#mobile-selection-name').textContent = object.name;
+  $('.mobile-info').setAttribute('aria-label', t('Object information','Informazioni sull’oggetto') + ' · ' + object.name);
   updatePreviewHud();
   $('#object-card').innerHTML = objectMarkup(object);
   $('.coordinates').innerHTML = `<span>${isGaiaStreamView() ? 'ICRS \u00b7 J2017.5' : state.scale === 9 ? t("COMBINED DISPLAY SCALES","SCALE VISIVE COMBINATE") : state.scale === 8 ? t("EQUATORIAL SKY DIRECTIONS","DIREZIONI CELESTI EQUATORIALI") : state.scale === 7 ? t("LOCAL HORIZON","ORIZZONTE LOCALE") : state.scale === 6 ? t("J2000 · HYG DISTANCES","J2000 · DISTANZE HYG") : ['stars','local'].includes(currentScale().id) ? t("J2000 · APPROXIMATE","J2000 · APPROSSIMATA") : t("SCHEMATIC VIEW","VISTA SCHEMATICA")}</span><span>${state.scale === 9 ? (state.gaiaDr4 ? 'NASA / JPL / ESA GAIA' : 'NASA / JPL / HEASARC') : state.scale === 8 ? (isGaiaStreamView() ? 'ESA GAIA DR4 / ARI' : state.gaiaDr4 ? 'NASA HEASARC + ESA GAIA' : 'NASA HEASARC') : state.scale >= 6 ? t("HYG 4.1 CATALOGUE","CATALOGO HYG 4.1") : t("COSMIC ATLAS","ATLANTE COSMICO")}</span>`;
@@ -313,7 +299,6 @@ function updateScale(index, context = null) {
   const constellationView = index === 6 || index === 7;
   const nasaView = index === 8;
   const gaiaView = isGaiaStreamView();
-  $('.footer-right > span').textContent=gaiaView?'ICRS \u00b7 J2017.5':t('J2000 \u00b7 CATALOGUE COORDINATES','J2000 \u00b7 COORDINATE DI CATALOGO');
   const combined = index === 9;
   const detached = index >= 5;
   if (constellationView) {
@@ -326,19 +311,8 @@ function updateScale(index, context = null) {
   }
   $('#scale-title').textContent = combined ? t('Combined map','Mappa combinata') : nasaView ? scale.name : constellationView ? `${scale.name}.` : hostView ? `${t("Host star: ","Stella ospite: ")}${scale.name}.` : scale.title;
   $('#scale-subtitle').textContent = gaiaView ? t('Gaia DR4 bright sources across the sky. Zoom for regional detail.','Sorgenti luminose Gaia DR4 su tutto il cielo. Ingrandisci per il dettaglio regionale.') : combined ? t('Solar System model and projected catalogue sky. Independent object layers.','Modello del Sistema Solare e cielo di catalogo proiettato. Categorie indipendenti.') : nasaView ? t("Catalogue sky positions; radial distance is not represented.","Posizioni celesti dai cataloghi; la distanza radiale non viene rappresentata.") : constellationView ? context?.earthPerspective ? t("J2000 stars with the observer’s local sky orientation.","Stelle J2000 con orientamento locale dell’osservatore.") : t("J2000 stellar positions and catalogue distances.","Posizioni stellari J2000 e distanze di catalogo.") : hostView ? t("Confirmed planets around the selected host star.","Pianeti confermati intorno alla stella selezionata.") : scale.subtitle;
+  $('#scale-readout').hidden = detached;
   $('#scale-readout').textContent = scale.extent;
-  $('#scale-step').textContent = gaiaView ? t('GAIA DR4 \u00b7 STREAMED','GAIA DR4 \u00b7 PROGRESSIVO') : combined ? t('COMBINED VIEW','VISTA COMBINATA') : nasaView ? (state.gaiaDr4 ? 'NASA + ESA GAIA' : 'NASA HEASARC') : constellationView ? index === 7 ? t("EARTH VIEW","DALLA TERRA") : t("CONSTELLATIONS","COSTELLAZIONI") : hostView ? t("EXOPLANETS","ESOPIANETI") : `0${index + 1} / 05`;
-  $('#region-name').textContent = scale.name.toLocaleUpperCase(locale());
-  $('#region-type').textContent = gaiaView ? t('GAIA SOURCES \u00b7 PROGRESSIVE DETAIL','SORGENTI GAIA \u00b7 DETTAGLIO PROGRESSIVO') : combined ? t('PLANETS, STARS AND NEBULAE','PIANETI, STELLE E NEBULOSE') : nasaView ? t("STARS AND NEBULAE","STELLE E NEBULOSE") : constellationView ? index === 7 ? t("LOCAL SKY · GEOMETRIC HORIZON","CIELO LOCALE · ORIZZONTE GEOMETRICO") : t("HYG STELLAR COORDINATES","COORDINATE STELLARI HYG") : hostView ? t("EXOPLANET SYSTEM · SCHEMATIC ORBITS","SISTEMA ESOPLANETARIO · ORBITE ILLUSTRATIVE") : index === 0 ? t("SUN, PLANETS AND MAJOR MOONS","SOLE, PIANETI E SATELLITI PRINCIPALI") : index === 4 ? t("CONCEPTUAL MODEL","RICOSTRUZIONE CONCETTUALE") : catalog[scale.id][0].type.toLocaleUpperCase(locale());
-  const slider = $('#scale-slider');
-  slider.disabled = detached;
-  slider.hidden = detached;
-  if (!detached) slider.value = index;
-  slider.setAttribute('aria-valuetext', detached ? t("Select a reference scale.","Seleziona una scala di riferimento.") : scale.name);
-  slider.style.background = `linear-gradient(90deg,#ac8c5d ${detached ? 0 : index * 25}%,#37434a ${detached ? 0 : index * 25}%)`;
-  $('.journey-labels').hidden = detached;
-  $('.cosmic-return').hidden = !detached;
-  $('.journey-top > span').textContent = detached ? t("Reference scale navigation","Navigazione fra scale di riferimento") : t("Reference scale navigation","Navigazione fra scale di riferimento");
   $('.app-shell').classList.toggle('combined-view', combined);
   $('#combined-desktop-layers').hidden=!combined;
   $('.app-shell').classList.toggle('constellation-view', constellationView);
@@ -362,7 +336,6 @@ function updateScale(index, context = null) {
     $('#constellation-status').textContent = `${context?.starCount || 0}${t(' figure stars. ',' stelle della figura. ')}${context?.earthPerspective ? t('Earth origin; local orientation, without horizon clipping. ','Origine terrestre; orientamento locale, senza oscuramento sotto l’orizzonte. ') : t('Measured distances on a common linear scale. ','Distanze misurate su una scala lineare comune. ')}`;
     if(context?.earthPerspective)$('#constellation-status').innerHTML += `${escape(visible)}${escape(number(observer.latitude, '°'))}, ${escape(number(observer.longitude, '°'))} · <time datetime="${escape(observer.dateIso)}">${escape(when)}</time>`;
   }
-  $('.footer-controls span:first-child').innerHTML = `${icon('mouse-pointer-2')} ${index === 7 || context?.earthPerspective ? t("Drag to look around","Trascina per guardarti intorno") : t("Drag to orbit","Trascina per orbitare")}`;
   $('#universe').setAttribute('aria-label', index === 6 && context?.earthPerspective ? t("3D stars viewed from Earth’s position. Drag to look around and scroll to zoom.","Stelle nello spazio 3D viste dalla posizione della Terra. Trascina per guardarti intorno e usa la rotellina per ingrandire.") : index === 7 ? t("Sky from Earth’s surface. Drag to look around and scroll to zoom.","Cielo dalla superficie terrestre. Trascina per guardarti intorno e usa la rotellina per ingrandire.") : t("Three-dimensional cosmic atlas. Drag to orbit and scroll to zoom.","Atlante cosmico tridimensionale. Trascina per orbitare e usa la rotellina per avvicinarti."));
   document.querySelectorAll('[data-scale]').forEach(button => {
     const selected = Number(button.dataset.scale) === index;
@@ -438,7 +411,8 @@ function setCinematic(enabled) {
   $('.toast').classList.remove('visible');
   $('.toast').textContent = '';
   $('.app-shell').classList.toggle('cinematic', enabled);
-  const selectors = '.topbar,.intro,.left-panel,.right-panel,.bottom-panel,.footer,.view-controls,.center-caption,.labels,.toast,.webgl-error';
+  if (enabled) { closeScalePicker(); $('.selection-inspector').open = false; }
+  const selectors = '.topbar,.intro,.left-panel,.right-panel,.bottom-panel,.view-controls,.labels,.toast,.webgl-error';
   document.querySelectorAll(selectors).forEach(element => { element.inert = enabled; });
   universe?.setImmersive(enabled);
   document.querySelectorAll('[data-action="cinema"]').forEach(button => button.setAttribute('aria-pressed', enabled));
@@ -464,8 +438,7 @@ function renderTour() {
   button.innerHTML = icon(state.tour ? 'pause' : 'play');
   button.setAttribute('aria-pressed', state.tour);
   button.setAttribute('aria-label', state.tour ? t("Stop scale sequence","Ferma sequenza delle scale") : t("Start scale sequence","Avvia sequenza delle scale"));
-  $('#tour-title').textContent = state.tour ? t("Scale sequence active","Sequenza delle scale attiva") : t("Automatic sequence","Sequenza automatica");
-  $('#tour-caption').textContent = state.tour ? t("Next scale every 12 s","Scala successiva ogni 12 s") : t("Cycle through five reference scales","Scorri le cinque scale di riferimento");
+  button.title = button.getAttribute('aria-label');
   refreshIcons();
 }
 
@@ -534,11 +507,7 @@ async function toggleSound() {
     audioGain.gain.cancelScheduledValues(audioContext.currentTime);
     audioGain.gain.setTargetAtTime(enabled ? 0.12 : 0, audioContext.currentTime, 0.25);
     if (!enabled) audioSuspendTimer = setTimeout(() => { if (!state.sound) audioContext.suspend().catch(() => {}); }, 1200);
-    const button = $('[data-action="sound"]');
-    button.innerHTML = `${icon(enabled ? 'volume-2' : 'volume-x')}<span id="sound-label">${t("Audio ","Suono ")}${enabled ? 'on' : 'off'}</span>`;
-    button.setAttribute('aria-pressed', enabled);
-    button.setAttribute('aria-label', `${enabled ? t("Disable","Disattiva") : t("Enable","Attiva")}${t(" ambient audio"," suono ambiente")}`);
-    refreshIcons();
+    $('[data-action="sound"]')?.setAttribute('aria-checked', String(enabled));
   } catch {
     notify(t("Unable to start audio. Check your browser audio settings.","Impossibile avviare il suono. Verifica le impostazioni audio del browser."));
   }
@@ -550,6 +519,7 @@ function openModal(kind, title, content) {
   clearTimeout(immersionTimer);
   immersionTimer = null;
   const modal = $('#modal');
+  closeScalePicker();
   if (kind !== 'images') imageController?.abort();
   stopTour();
   if (!modal.open) returnFocus = document.activeElement;
@@ -626,9 +596,10 @@ function renderSearch(query = searchBrowser.query) {
 }
 function openSearch(scope = 'all') {
   Object.assign(searchBrowser, { scope, query: '', page: 0 });
-  openModal('search', t('Search catalogues','Cerca nei cataloghi'), `<label for="search-input" class="readout-title">${t('STARS, NEBULAE, PLANETS, MOONS AND GALAXIES','STELLE, NEBULOSE, PIANETI, SATELLITI E GALASSIE')}</label><input id="search-input" class="search-input" type="search" placeholder="${t('Name or catalogue identifier','Nome o identificatore di catalogo')}" autocomplete="off" spellcheck="false" aria-controls="search-results"/>
+  openModal('search', t('Search catalogues','Cerca nei cataloghi'), `<input id="search-input" class="search-input" type="search" aria-label="${t('Name or catalogue identifier','Nome o identificatore di catalogo')}" placeholder="${t('Name or catalogue identifier','Nome o identificatore di catalogo')}" autocomplete="off" spellcheck="false" aria-controls="search-results"/>
     <div class="catalog-filter search-filters" role="group" aria-label="${t('Object category','Categoria di oggetto')}"><button data-search-scope="all">${t('All','Tutti')}</button><button data-search-scope="stars">${t('Stars','Stelle')}</button><button data-search-scope="nebulae">${t('Nebulae','Nebulose')}</button><button data-search-scope="planets">${t('Planets & moons','Pianeti e satelliti')}</button></div>
     <p id="search-status" class="catalog-provenance" role="status"></p><button class="planet-details-button" data-action="retry-nasa" hidden>${t('Retry catalogue loading','Riprova a caricare il catalogo')}</button>
+    <button class="text-action" data-action="collections">${t("Browse catalogue sections","Esplora le sezioni del catalogo")}</button>
     <div id="search-count" class="result-count" role="status"></div><div id="search-results" class="search-results"></div>
     <div class="catalog-pagination"><button data-search-page="previous">${t('Previous','Precedente')}</button><span id="search-page"></span><button data-search-page="next">${t('Next','Successiva')}</button></div>`);
   renderSearch();
@@ -894,7 +865,7 @@ function openAbout() {
 
 function openHelp() {
   openModal('help', t("Controls and navigation","Comandi e navigazione"), `
-    <div class="help-keys"><div><strong>${t("Drag","Trascina")}</strong>${t("Orbit the map","Orbita intorno alla mappa")}</div><div><strong>${t("Scroll / two fingers","Rotellina / due dita")}</strong>${t("Zoom in and out","Avvicina e allontana")}</div><div><strong>${t("Click / tap a planet or moon","Clic / tocco su un pianeta o satellite")}</strong>${t("Inspect the selected body","Osserva il corpo selezionato")}</div><div><strong>${t("Planets & moons","Pianeti e satelliti")}</strong>${t("Browse eight planets, confirmed exoplanets and major natural satellites","Sfoglia otto pianeti, esopianeti confermati e satelliti naturali principali")}</div><div><strong>${t("Constellations","Costellazioni")}</strong>${t("Add or remove constellations in 3D, or use View from Earth with your location and time","Aggiungi o rimuovi costellazioni in 3D, oppure usa Guarda dalla Terra con luogo e orario desiderati")}</div><div><strong>${t("Immersive view","Vista immersiva")}</strong>${t("Hide navigation panels and labels; object telemetry remains available. H toggles the HUD. Esc restores controls","Nasconde pannelli ed etichette; i dati dell’oggetto restano disponibili. H attiva o nasconde l’HUD. Esc ripristina i comandi")}</div><div><strong>1 — 5</strong>${t("Change reference scale","Cambia scala di riferimento")}</div><div><strong>/</strong>${t("Search stars, planets and moons","Cerca stelle, pianeti e satelliti")}</div><div><strong>${t("Space","Spazio")}</strong>${t("Pause or resume rotation","Ferma o riprendi la rotazione")}</div><div><strong>R</strong>${t("Reset the camera","Ripristina l’inquadratura")}</div><div><strong>Esc</strong>${t("Close dialogs and immersive view","Chiudi finestre e vista immersiva")}</div></div>
+    <div class="help-keys"><div><strong>${t("Drag","Trascina")}</strong>${t("Orbit the map","Orbita intorno alla mappa")}</div><div><strong>${t("Scroll / two fingers","Rotellina / due dita")}</strong>${t("Zoom in and out","Avvicina e allontana")}</div><div><strong>${t("Click / tap a planet or moon","Clic / tocco su un pianeta o satellite")}</strong>${t("Inspect the selected body","Osserva il corpo selezionato")}</div><div><strong>${t("Planets & moons","Pianeti e satelliti")}</strong>${t("Browse eight planets, confirmed exoplanets and major natural satellites","Sfoglia otto pianeti, esopianeti confermati e satelliti naturali principali")}</div><div><strong>${t("Constellations","Costellazioni")}</strong>${t("Add or remove constellations in 3D, or use View from Earth with your location and time","Aggiungi o rimuovi costellazioni in 3D, oppure usa Guarda dalla Terra con luogo e orario desiderati")}</div><div><strong>${t("Immersive view","Vista immersiva")}</strong>${t("Hide navigation panels and labels; object telemetry remains available. H toggles the HUD. Esc restores controls","Nasconde pannelli ed etichette; i dati dell’oggetto restano disponibili. H attiva o nasconde l’HUD. Esc ripristina i comandi")}</div><div><strong>1 — 5</strong>${t("Change reference scale","Cambia scala di riferimento")}</div><div><strong>/</strong>${t("Search catalogues. Use the arrow keys to browse results and Enter to open one.","Cerca nei cataloghi. Usa le frecce per scorrere i risultati e Invio per aprirne uno.")}</div><div><strong>${t("Space","Spazio")}</strong>${t("Pause or resume rotation","Ferma o riprendi la rotazione")}</div><div><strong>R</strong>${t("Reset the camera","Ripristina l’inquadratura")}</div><div><strong>Esc</strong>${t("Close dialogs and immersive view","Chiudi finestre e vista immersiva")}</div></div>
     <h3>${t("VIRTUAL REALITY","NELLA REALTÀ VIRTUALE")}</h3><p>${t("Desktop preview provides a first-person view without a headset. WebXR supports room-scale VR and mixed reality with a compatible headset. Hand tracking requires device and browser support; controllers are also supported.","L’anteprima PC offre una visuale in prima persona senza visore. Un visore WebXR compatibile permette di usare VR e realtà mista alla scala dell’ambiente. Il tracciamento delle mani richiede un visore e un browser che lo supportino. Anche i controller sono utilizzabili.")}</p><button class="focus-button" data-action="vr">${icon('glasses')}${t("VR controls","Comandi VR")}</button>`);
 }
 
@@ -973,6 +944,7 @@ async function openGaiaStream(){
   const request=universe.viewRequest,saved=universe.captureAtlasView();
   const direction=universe.directionToGaia().toArray(),fov=universe.camera.fov;
   let prepared;
+  $('.live').hidden = false;
   $('#renderer-status').textContent=t('LOADING GAIA REGION','CARICAMENTO REGIONE GAIA');
   try{
     prepared=await universe.prepareGaiaSky({direction,fov});
@@ -988,6 +960,7 @@ async function openGaiaStream(){
   }finally{
     if(prepared&&universe.gaiaSkyView!==prepared)prepared.dispose();
     gaiaSwitchBusy=false;renderCatalogueSwitch();
+    $('.live').hidden = true;
     $('#renderer-status').textContent=t('3D RENDERER ACTIVE','RENDERER 3D ATTIVO');
   }
 }
@@ -1063,16 +1036,18 @@ function openSettings() {
     <h3>${t('SPATIAL HUD','HUD SPAZIALE')}</h3>
     <div class="layer-row"><span>${t('Object telemetry','Dati dell’oggetto')}</span><button class="toggle" role="switch" data-action="toggle-hud" aria-label="${t('Object telemetry HUD','HUD dati dell’oggetto')}" aria-checked="${state.spatialHud}"></button></div>
     <p>${t('Point at an object, or look toward it in VR, to read its catalogue data inside the scene. Works with controls hidden. Press H to toggle; zoom and gestures remain available.','Punta un oggetto, o guardalo in VR, per leggerne i dati di catalogo nella scena. Funziona anche con i comandi nascosti. Premi H per attivarlo o nasconderlo; zoom e gesti restano disponibili.')}</p>
+    <h3>${t("GRAPHICS QUALITY","QUALITÀ GRAFICA")}</h3><div class="quality" role="group" aria-label="${t("Graphics quality","Qualità grafica")}"><button data-quality="low" class="${state.quality === 'low' ? 'active' : ''}" aria-pressed="${state.quality === 'low'}">${t("Low","Bassa")}</button><button data-quality="high" class="${state.quality === 'high' ? 'active' : ''}" aria-pressed="${state.quality === 'high'}">${t("High","Alta")}</button></div><p>${t("Low detail reduces particle count and rendering load.","Il dettaglio basso riduce particelle e carico grafico.")}</p>
+    <h3>${t("MOTION AND LAYERS","MOVIMENTO E LIVELLI")}</h3>
+    <div class="layer-row"><span>${t("Auto-rotate","Rotazione automatica")}</span><button class="toggle" role="switch" data-action="settings-rotate" aria-label="${t("Auto-rotate","Rotazione automatica")}" aria-checked="${state.autoRotate}"></button></div>
+    ${[['labels',t("Labels","Etichette")],['grid',t("Reference grid","Griglia di riferimento")],['particles',t("Particle effects","Effetti particellari")]].map(([name,label]) => `<div class="layer-row"><span>${label}</span><button class="toggle" role="switch" aria-label="${label}" aria-checked="${state[name]}" data-layer="${name}"></button></div>`).join('')}
+    <div class="layer-row"><span>${t("Ambient audio","Audio ambientale")}</span><button class="toggle" role="switch" data-action="sound" aria-label="${t("Ambient audio","Audio ambientale")}" aria-checked="${state.sound}"></button></div>
     <h3>${t('GAIA DR4 SKY','CIELO GAIA DR4')}</h3>
     <button class="planet-details-button" data-action="gaia-stream">${t('Open full sky with streamed detail','Apri tutto il cielo con dettaglio progressivo')}${icon('arrow-up-right')}</button>
     <h3>${t("EXPERIMENTAL CATALOGUE","CATALOGO SPERIMENTALE")}</h3>
     <div class="layer-row"><span>Gaia DR4 \u00b7 G \u2264 6</span><button class="toggle" role="switch" data-action="toggle-gaia" aria-label="Gaia DR4" aria-checked="${state.gaiaDr4}"></button></div>
     <p>${t("Adds Gaia measurements and unmatched sources from the bright-star subset. Changing this setting reloads the current map.","Aggiunge misure Gaia e sorgenti non corrispondenti dal sottoinsieme di stelle luminose. Il cambio ricarica la mappa attuale.")}</p>
     <button class="planet-details-button" data-action="gaia-info">${t("Gaia coverage and cross-matches","Copertura Gaia e corrispondenze")}${icon('arrow-up-right')}</button>
-    <h3>${t("GRAPHICS QUALITY","QUALITÀ GRAFICA")}</h3><div class="quality" role="group" aria-label="${t("Graphics quality","Qualità grafica")}"><button data-quality="low" class="${state.quality === 'low' ? 'active' : ''}" aria-pressed="${state.quality === 'low'}">${t("Low","Bassa")}</button><button data-quality="high" class="${state.quality === 'high' ? 'active' : ''}" aria-pressed="${state.quality === 'high'}">${t("High","Alta")}</button></div><p>${t("Low detail reduces particle count and rendering load.","Il dettaglio basso riduce particelle e carico grafico.")}</p>
-    <h3>${t("MOTION AND LAYERS","MOVIMENTO E LIVELLI")}</h3>
-    <div class="layer-row"><span>${t("Auto-rotate","Rotazione automatica")}</span><button class="toggle" role="switch" data-action="settings-rotate" aria-label="${t("Auto-rotate","Rotazione automatica")}" aria-checked="${state.autoRotate}"></button></div>
-    ${[['labels',t("Labels","Etichette")],['grid',t("Reference grid","Griglia di riferimento")],['particles',t("Particle effects","Effetti particellari")]].map(([name,label]) => `<div class="layer-row"><span>${label}</span><button class="toggle" role="switch" aria-label="${label}" aria-checked="${state[name]}" data-layer="${name}"></button></div>`).join('')}
+    <nav class="settings-links"><button data-action="help">${icon('circle-help')}${t('Controls guide','Guida ai comandi')}</button><button data-action="about">${icon('info')}${t('About the project','Il progetto')}</button></nav>
     <p>${reducedMotion ? t("Reduced motion detected: rotation is off by default unless you have saved another preference.","Riduzione del movimento rilevata: la rotazione parte disattivata, salvo una tua preferenza salvata.") : t("Preferences are saved on this device.","Le preferenze vengono salvate su questo dispositivo.")}</p>`);
 }
 
@@ -1089,6 +1064,7 @@ function onCatalogueProgress(progress){
   if(skyLoadingProgress&&lastCatalogueProgress>0&&performance.now()-lastCatalogueProgress<200)return;
   lastCatalogueProgress=performance.now();
   const percent=skyLoadingProgress?Math.floor(100*(progress.stars+progress.nebulae)/Math.max(1,progress.totalStars+progress.totalNebulae)):100;
+  $('.live').hidden = !skyLoadingProgress;
   $('#renderer-status').textContent=skyLoadingProgress?.waiting?t('PREPARING SKY','PREPARAZIONE CIELO'):skyLoadingProgress?`${t('LOADING SKY','CARICAMENTO CIELO')} · ${percent}%`:t('3D RENDERER ACTIVE','RENDERER 3D ATTIVO');
   refreshCombinedLoading();
 }
@@ -1194,11 +1170,12 @@ function setPreviewClean(value) {
 
 function onPreviewChange(active, details={}) {
   $('.app-shell').classList.toggle('preview-active',active);
+  if (active) { closeScalePicker(); $('.selection-inspector').open = false; }
   $('.app-shell').classList.toggle('preview-pointer-locked',active && Boolean(details.pointerLocked));
   $('#preview-hud').hidden=!active;
   if(details.layout)spatialLayout=details.layout;
   if(!active)setPreviewClean(false);
-  const selectors='.topbar,.intro,.left-panel,.right-panel,.bottom-panel,.footer,.view-controls,.center-caption,.labels,.exit-cinema';
+  const selectors='.topbar,.intro,.left-panel,.right-panel,.bottom-panel,.view-controls,.labels,.exit-cinema';
   document.querySelectorAll(selectors).forEach(element=>{element.inert=active || state.cinematic;});
   $('#universe').setAttribute('aria-label',active?t("Desktop VR preview. W A S D to walk, Q and E to change height, drag to look, click to travel, scroll to zoom and B to go back.","Anteprima VR su PC. W A S D per camminare, Q ed E per cambiare altezza, trascina per guardare, clicca per raggiungere, rotellina per lo zoom e B per tornare indietro."):t("Three-dimensional cosmic atlas. Drag to orbit and scroll to zoom.","Atlante cosmico tridimensionale. Trascina per orbitare e usa la rotellina per avvicinarti."));
   updatePreviewHud();
@@ -1259,7 +1236,10 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('button, a.brand');
   if (!button || button.disabled) return;
   if (button.matches('a.brand')) { event.preventDefault(); closeModal(); changeScale(9); return; }
-  if (button.dataset.scale !== undefined) return changeScale(button.dataset.scale);
+  if (button.dataset.scale !== undefined) {
+    closeScalePicker(true);
+    return changeScale(button.dataset.scale);
+  }
   if(button.dataset.objectLayer){universe?.setObjectLayer(button.dataset.objectLayer,!state.objectLayers[button.dataset.objectLayer]);return;}
   if (button.dataset.layer) return setLayer(button.dataset.layer, !state[button.dataset.layer]);
   if (button.dataset.quality) {
@@ -1297,7 +1277,6 @@ document.addEventListener('click', async event => {
     return;
   }
   switch (button.dataset.action) {
-    case 'explore': closeModal(); $('#universe').focus(); break;
     case 'collections': openCollections(); break;
     case 'planets': openPlanets(); break;
     case 'moons': openPlanets(button.dataset.parent); break;
@@ -1306,7 +1285,7 @@ document.addEventListener('click', async event => {
       if (parent) {
         stopTour();
         closeModal();
-        if (state.scale !== 0&&state.scale!==9) changeScale(0);
+        if (state.scale !== 0) changeScale(0);
         renderObject(parent);
         universe?.focusMoonSystem(parent);
       }
@@ -1320,7 +1299,6 @@ document.addEventListener('click', async event => {
     case 'view-constellations': await applyConstellationSelection(constellationBrowser.ids,{close:true}); break;
     case 'all-constellations': await applyConstellationSelection(constellationBrowser.data.constellations.map(figure=>figure.id)); break;
     case 'clear-constellations': await applyConstellationSelection([]); break;
-    case 'cosmic-scales': changeScale(1); break;
     case 'observer-now':
       $('#observer-datetime').value = localDateInput(new Date().toISOString());
       $('#observer-datetime').setCustomValidity('');
@@ -1377,7 +1355,35 @@ document.addEventListener('click', async event => {
   }
 });
 
-$('#scale-slider').addEventListener('input', event => changeScale(event.target.value));
+function closeScalePicker(restoreFocus = false) {
+  const panel = $('.scale-picker');
+  if (!panel.open) return;
+  panel.open = false;
+  if (restoreFocus) panel.querySelector('summary').focus();
+}
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('.scale-picker')) closeScalePicker();
+});
+document.addEventListener('focusin', event => {
+  if (!event.target.closest('.scale-picker')) closeScalePicker();
+});
+$('#modal').addEventListener('keydown', event => {
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const input = event.target.id === 'search-input';
+  const result = event.target.closest('#search-results .search-result');
+  if (!input && !result) return;
+  const first = $('#search-results .search-result');
+  if (input && event.key === 'Enter' && event.target.value.trim() && first) {
+    event.preventDefault();
+    first.click();
+  } else if (event.key === 'ArrowDown' && first) {
+    event.preventDefault();
+    (input ? first : result.nextElementSibling || result).focus();
+  } else if (event.key === 'ArrowUp' && result) {
+    event.preventDefault();
+    (result.previousElementSibling || $('#search-input')).focus();
+  }
+});
 $('#modal').addEventListener('click', event => {
   if (event.target !== $('#modal')) return;
   const rect = $('#modal').getBoundingClientRect();
@@ -1389,6 +1395,8 @@ $('#modal').addEventListener('close', () => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     if ($('#modal').open) return;
+    if ($('.scale-picker').open) { closeScalePicker(true); return; }
+    if ($('.selection-inspector').open) { $('.selection-inspector').open = false; $('.selection-inspector summary').focus(); return; }
     if(universe?.preview.isActive){if(document.pointerLockElement)return;if(previewClean)setPreviewClean(false);else universe.exitPreview();return;}
     if (state.cinematic) setCinematic(false);
     if (immersionTimer) { clearTimeout(immersionTimer); immersionTimer = null; $('.toast').classList.remove('visible'); }
@@ -1400,7 +1408,7 @@ document.addEventListener('keydown', event => {
   else if (event.key === '/') { event.preventDefault(); openSearch(); }
   else if (/^[1-5]$/.test(event.key)) { event.preventDefault(); changeScale(Number(event.key) - 1); }
   else if (event.key.toLowerCase() === 'r') { universe?.resetView(); }
-  else if (event.code === 'Space' && !universe?.preview.isActive && !event.target.closest('button, a')) { event.preventDefault(); setRotation(!state.autoRotate); }
+  else if (event.code === 'Space' && !universe?.preview.isActive && !event.target.closest('button, a, summary')) { event.preventDefault(); setRotation(!state.autoRotate); }
 });
 document.addEventListener('pointermove', revealImmersionControl, { passive: true });
 document.addEventListener('pointerdown', revealImmersionControl, { passive: true });
@@ -1455,6 +1463,7 @@ try {
 } catch (error) {
   announceFailure();
   console.error('Aether renderer:', error);
+  $('.live').hidden = false;
   $('#renderer-status').textContent = t("CATALOGUE AVAILABLE","CATALOGO DISPONIBILE");
   const fallback = document.createElement('div');
   fallback.className = 'webgl-error';

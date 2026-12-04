@@ -1,3 +1,4 @@
+import { chooseScale, openInspector } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -9,14 +10,16 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('fonts.googleapis'))errors.push(m.text());});
   await page.goto(process.env.TEST_URL||'http://localhost:5174',{waitUntil:'networkidle'});
-  await expect(page.locator('.loading')).toBeHidden();
+  await expect(page.locator('.loading')).toBeHidden({timeout:60000});
   await page.locator('[data-action="planets"]').first().click();
   await page.locator('.solar-shortcuts [data-object="earth"]').click();
   await expect(page.locator('#object-card h2')).toHaveText('Earth');
   await expect(page.locator('#object-card [data-action="moons"]')).toContainText('(1)');
+  await openInspector(page);
   await page.locator('#object-card [data-action="moon-system"]').click();
   await expect(page.locator('#map-labels .map-label').filter({hasText:/^Moon$/})).toBeVisible();
   await page.screenshot({path:'test-results/moons-earth-system.png'});
+  await openInspector(page);
   await page.locator('#object-card [data-action="moons"]').click();
   await expect(page.locator('#moon-parent')).toHaveValue('earth');
   await expect(page.locator('#planet-results .planet-result')).toHaveCount(1);
@@ -27,6 +30,7 @@ try {
   await expect(page.locator('#object-card [data-action="focus"]')).toHaveText('Inspect moon');
   await expect(page.locator('.planet-art,.galaxy-art,.planet-preview,.compass')).toHaveCount(0);
   await page.screenshot({path:'test-results/moon-inspect.png'});
+  await openInspector(page);
   await page.locator('#object-card [data-object="earth"]').click();
   await expect(page.locator('#object-card h2')).toHaveText('Earth');
   await page.locator('[data-action="planets"]').first().click();
@@ -41,7 +45,7 @@ try {
   const source=await page.locator('.catalog-provenance a').last().getAttribute('href');
   assert.match(source,/^https:\/\/ssd\.jpl\.nasa\.gov\//);
   await page.keyboard.press('Escape');
-  await page.locator('[data-scale="1"]').click();
+  await chooseScale(page, 1);
   await page.locator('[data-action="search"]').click();
   await page.locator('#search-input').fill('Luna');
   await page.locator('.search-result[data-object="moon"]').click();
@@ -50,7 +54,7 @@ try {
   await page.locator('[data-action="settings"]').click();
   await page.locator('#language-setting').selectOption('it');
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('.loading')).toBeHidden();
+  await expect(page.locator('.loading')).toBeHidden({timeout:60000});
   await expect(page.locator('html')).toHaveAttribute('lang','it');
   await expect(page.locator('#object-card h2')).toHaveText('Luna');
   await expect(page.locator('#object-card')).toContainText('Terra');
@@ -58,7 +62,7 @@ try {
   await page.locator('[data-action="settings"]').click();
   await page.locator('#language-setting').selectOption('en');
   await page.waitForLoadState('networkidle');
-  await expect(page.locator('.loading')).toBeHidden();
+  await expect(page.locator('.loading')).toBeHidden({timeout:60000});
   await page.setViewportSize({width:390,height:844});
   await page.locator('[data-action="planets"]').first().click();
   await page.locator('[data-catalog-filter="moon"]').click();

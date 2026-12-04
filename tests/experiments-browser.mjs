@@ -1,3 +1,4 @@
+import { chooseScale, openInspector } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -74,7 +75,8 @@ try {
   }
   async function close() { await modal.locator('[data-action=close]').click(); await expect(modal).not.toBeVisible(); }
   async function search(scope, query) {
-    await page.locator('[data-action="' + (scope === 'nebulae' ? 'nasa-nebulae' : 'nasa-stars') + '"]').first().click();
+    await page.locator('[data-action="search"]').click();
+    await page.locator(`[data-search-scope="${scope}"]`).click();
     await expect(page.locator('#search-results')).toHaveAttribute('aria-busy', 'false', { timeout: 90000 });
     await page.locator('#search-input').fill(query);
     await expect(page.locator('#search-results')).toHaveAttribute('aria-busy', 'false');
@@ -93,7 +95,10 @@ try {
     await ready();
   }
   async function openImages() {
-    if (await card.isVisible()) await card.locator('[data-action="official-images"]').click();
+    if (await page.locator('.selection-inspector').isVisible()) {
+      await openInspector(page);
+      await card.locator('[data-action="official-images"]').click();
+    }
     else {
       await page.locator('.mobile-info[data-action="object"]').click();
       await modal.locator('[data-action="official-images"]').click();
@@ -104,7 +109,7 @@ try {
   await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
   await ready();
   await expect(page.locator('.app-shell')).toHaveClass(/combined-view/, { timeout: 90000 });
-  await page.locator('[data-action="cosmic-scales"]').click();
+  await chooseScale(page, 1);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aether.preferences') || '{}').gaiaDr4 === true), false);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await search('nebulae', 'M42');
@@ -165,6 +170,7 @@ try {
   await expect(page.locator('#search-results [data-object="' + matched.nasaId + '"]')).toHaveCount(1);
   await select(matched.nasaId);
   await expect(card.locator('.gaia-measurements')).toContainText(matched.sourceId);
+  await openInspector(page);
   await card.locator('[data-action="object"]').first().click();
   await expect(page.locator('#modal-body .gaia-measurements')).toContainText('J2017.5');
   await expect(page.locator('#modal-body a[href*="cosmos.esa.int"]')).not.toHaveCount(0);
@@ -174,6 +180,7 @@ try {
   await select('gaia-dr4-' + added);
   await expect(card.locator('h2')).toContainText(added);
   await expect(card.locator('.gaia-measurements')).toContainText('APPARENT MAGNITUDE');
+  await openInspector(page);
   await card.locator('[data-action="object"]').first().click();
   await expect(page.locator('#modal-body')).toContainText('J2017.5');
   await expect(page.locator('#modal-body')).toContainText('RUWE');

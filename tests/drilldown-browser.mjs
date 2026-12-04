@@ -1,3 +1,4 @@
+import { chooseScale } from './map-controls.mjs';
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -127,7 +128,7 @@ try {
     await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
     await expect(page.locator('.loading')).toBeHidden({ timeout: 60000 });
     await expect(page.locator('.webgl-error')).toHaveCount(0);
-    await page.locator('[data-scale="3"]').click();
+    await chooseScale(page, 3);
     await expect(page.locator('[data-scale="3"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.map-label').filter({ hasText: /^Milky Way$/ }).click();
     await expect(page.locator('[data-scale="2"]')).toHaveAttribute('aria-pressed', 'true');
@@ -148,7 +149,7 @@ try {
     await expect(page.locator('[data-action="tour"]')).toHaveAttribute('aria-pressed', 'false');
     checkpoint('Entering the Solar System manually stops the active automatic scale sequence');
 
-    await page.locator('[data-scale="2"]').click();
+    await chooseScale(page, 2);
     await page.locator('[data-action="vr"]').first().click();
     await page.locator('#xr-content').selectOption('current');
     await expect(page.locator('[data-action="start-preview"]')).toBeEnabled();
