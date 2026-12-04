@@ -219,6 +219,13 @@ const currentScale = () => scales[state.scale] || {
   ...state.context
 };
 
+function moonPositionLabel(object) {
+  const state=object.moonState;
+  if(!state)return t('Ephemeris unavailable · schematic placement','Effemeridi non disponibili · posizione schematica');
+  const utc=new Date(state.utcMs).toISOString().slice(0,16).replace('T',' ');
+  return number(Math.round(state.distanceKm),'km')+' · '+utc+' UTC';
+}
+
 function objectMarkup(object, isModal = false) {
   if(object?.id==='constellations-empty')return `<div class="card-top"><span>${t('CONSTELLATIONS','COSTELLAZIONI')}</span>${icon('sparkles')}</div><div class="card-content"><h2>${t('No figures selected','Nessuna figura selezionata')}</h2><p>${t('The stellar catalogue remains visible. Add constellation figures from the selection panel.','Il catalogo stellare resta visibile. Aggiungi le figure delle costellazioni dal pannello di selezione.')}</p><button class="focus-button" data-action="constellations">${t('Choose constellations','Scegli le costellazioni')}</button></div>`;
   const scale = currentScale();
@@ -236,6 +243,7 @@ function objectMarkup(object, isModal = false) {
     <div><span>${t("MEAN RADIUS","RAGGIO MEDIO")}</span><strong>${number(object.radiusKm, 'km')}</strong></div>
     <div><span>${t("ORBITAL SEMI-MAJOR AXIS","SEMIASSE MAGGIORE ORBITALE")}</span><strong>${number(object.semiMajorAxisKm, 'km')}</strong></div>
     <div><span>${t("MEAN ORBITAL PERIOD","PERIODO ORBITALE MEDIO")}</span><strong>${number(object.periodDays, t("days","giorni"))}</strong></div>
+    <div><span>${t("DISTANCE FROM PARENT CENTRE · JPL","DISTANZA DAL CENTRO DEL PIANETA · JPL")}</span><strong data-moon-position>${escape(moonPositionLabel(object))}</strong></div>
     <div><span>${t("ORBIT DIRECTION","DIREZIONE ORBITALE")}</span><strong>${object.retrograde ? t("Retrograde","Retrograda") : t("Prograde","Prograda")}</strong></div>
     </div>` : exoplanet ? `<div class="planet-measurements">
     <div><span>${t("RADIUS","RAGGIO")}</span><strong>${number(object.radiusEarth, 'R⊕')}</strong></div>
@@ -258,7 +266,7 @@ function objectMarkup(object, isModal = false) {
       ${appearanceInformation(object, isModal)}
       ${catalogStar && !object.nasaCatalogue && !object.gaiaCatalogue ? `<p class="illustration-note">${object.earthAngularReference ? t("Angular reference from Earth; radial distance is not rendered.","Riferimento angolare dalla Terra; la distanza radiale non viene rappresentata.") : Number.isFinite(object.distanceLy) ? t("3D position from catalogue coordinates and distance.","Posizione 3D da coordinate e distanza di catalogo.") : t("Distance unavailable; shown as an angular direction from Earth.","Distanza non disponibile: direzione angolare osservata dalla Terra.")}</p>${!isModal ? `<button class="planet-details-button" data-action="object">${t("Star data","Dati della stella")} ${icon('arrow-up-right')}</button>` : ''}` : ''}
       ${(object.nasaCatalogue || object.gaiaCatalogue) && !isModal ? `<button class="planet-details-button" data-action="object">${t("Catalogue data","Dati di catalogo")} ${icon('arrow-up-right')}</button>` : ''}
-      ${isModal && object.positionNote ? `<p class="illustration-note">${escape(object.positionNote)}</p>` : ''}
+      ${isModal && object.positionNote ? `<p class="illustration-note" ${moon?'data-moon-note':''}>${escape(object.positionNote)}</p>` : ''}
       ${(planet || moon || object.id === 'sun') && !isModal ? `<button class="planet-details-button" data-action="object">${moon ? t("Moon data","Dati del satellite") : object.id === 'sun' ? t("Sun data","Dati del Sole") : t("Planet data","Dati del pianeta")} ${icon('arrow-up-right')}</button>` : ''}
       ${moons.length ? `<div class="moon-system-actions"><button class="moon-catalog-button" data-action="moons" data-parent="${escape(object.id)}">${t("Major moons","Satelliti principali")} (${moons.length}) ${icon('arrow-up-right')}</button><button class="moon-system-button" data-action="moon-system" data-parent="${escape(object.id)}">${icon('orbit')}${t("View moon system","Osserva il sistema di satelliti")}</button></div>` : ''}
       <button class="focus-button" data-action="focus"${(object.nasaCatalogue || object.gaiaCatalogue) && (!Number.isFinite(object.raDeg) || !Number.isFinite(object.decDeg)) ? ' disabled' : ''}>${icon(canDive ? 'arrow-right' : 'focus')}${object.nasaCatalogue || object.gaiaCatalogue ? t("Locate in sky","Localizza nel cielo") : moon ? t("Inspect moon","Osserva il satellite") : planet ? t("Inspect planet","Osserva il pianeta") : canDive ? t("Open ","Apri ") + escape(scales[object.targetScale].name) : t("Focus","Metti a fuoco")}</button>
@@ -1411,6 +1419,22 @@ try {
     canvas: $('#universe'),
     labelContainer: $('#map-labels'),
     onSelect: renderObject,
+    onMotionUpdate: object=>{
+      if(state.object?.id!==object.id)return;
+      if(object.catalogueAstrometry){
+        for(const [section,isModal] of [[$('#object-card'),false],[$('#modal[data-kind="object"]'),true]]){
+          const fields=section?.querySelector('.star-measurements');
+          if(fields){
+            const template=document.createElement('template');
+            template.innerHTML=celestialMeasurements(object,isModal);
+            fields.replaceWith(template.content.firstElementChild);
+          }
+        }
+        return;
+      }
+      document.querySelectorAll('[data-moon-position]').forEach(node=>{node.textContent=moonPositionLabel(object);});
+      document.querySelectorAll('[data-moon-note]').forEach(node=>{node.textContent=object.positionNote;});
+    },
     onScale: updateScale,
     onMessage: notify,
     onImmersiveChange: setCinematic,

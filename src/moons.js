@@ -1,3 +1,4 @@
+import {moonStateAt} from './moon-ephemeris.js';
 import {planetOrbit, orbitPoint} from './planet-ephemeris.js';
 import { catalog } from './data.js';
 import { t, formatNumber } from './i18n.js';
@@ -54,6 +55,10 @@ const records = {
 const positionNote = t(
   'Schematic circular orbits with compressed separations, enlarged moon sizes and illustrative phases. Orbital planes are simplified.',
   'Orbite circolari schematiche con separazioni compresse, dimensioni delle lune amplificate e fasi illustrative. Piani orbitali semplificati.',
+);
+const datedNote = t(
+  'Planet-centred direction from the JPL ephemeris for the indicated UTC time. The display compresses moon separations. The guide follows the instantaneous orbital plane.',
+  'Direzione rispetto al centro del pianeta dalle effemeridi JPL per l’ora UTC indicata. Le distanze delle lune sono compresse. La guida segue il piano orbitale istantaneo.'
 );
 const number = (value, digits = 3) => formatNumber(value, { maximumFractionDigits: digits });
 function phaseFor(id) {
@@ -118,15 +123,23 @@ export const moonCatalogMetadata = {
   positionNote,
 };
 
-// Local moon phases remain illustrative as their parent follows its ephemeris.
-export function updateSolarPositions(utcMs) {
+export function updateSolarPositions(utcMs, week=null, updatePlanets=true) {
   for (const planet of catalog.solar) {
-    if (!planet.ephemeris) continue;
+    if (!updatePlanets || !planet.ephemeris) continue;
     planet.ephemeris = planetOrbit(planet.id,utcMs);
     planet.position = orbitPoint(planet.ephemeris,planet.orbit);
   }
   for (const moon of solarMoons) {
     const parent = catalog.solar.find(body => body.id === moon.parentId);
+    const state = moonStateAt(week, moon.id, utcMs);
+    if (state) {
+      moon.localPosition = state.radial.map(value => moon.orbitRadius * value);
+    } else if (moon.moonState) {
+      moon.localPosition = [Math.cos(moon.phase)*moon.orbitRadius,0,Math.sin(moon.phase)*moon.orbitRadius];
+    }
+    moon.moonState = state;
+    moon.positionNote = state ? datedNote : positionNote;
+    moon.positionKind = state ? 'planetocentric-ephemeris' : 'schematic';
     moon.position = moon.localPosition.map((offset,i) => offset+parent.position[i]);
   }
 }

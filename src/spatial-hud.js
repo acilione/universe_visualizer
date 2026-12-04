@@ -40,6 +40,8 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
   const diagnostics = { picks: 0, paints: 0, lastPickMs: 0, maxPickMs: 0 };
   let enabled = true, disposed = false, pointerInside = false, pointerUsed = false, touch = false;
   let object = null, info = null, currentHit = null, candidate = null, candidateAge = 0, lossAge = 0, acquired = false;
+  const motionStamp = value => value?.moonState ? Math.floor(value.moonState.utcMs/60000) : value?.positionEpoch;
+  let displayedStamp;
   let time = 0, nextPick = 0, opacity = 0, language = getLanguage(), lastMode = '', canShow = false;
 
   function listen(target, type, fn) { target.addEventListener(type, fn, { passive: true }); listeners.push(() => target.removeEventListener(type, fn)); }
@@ -90,7 +92,7 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
   function acquire(hit) {
     const raw = record(hit);
     object = resolveObject(raw) || raw; info = hudObjectInfo(object); currentHit = hit; acquired = true;
-    language = getLanguage(); paint();
+    language = getLanguage(); displayedStamp=motionStamp(object); paint();
   }
   function sample(camera, mode) {
     const external = mode.xr ? getHover() : null;
@@ -194,7 +196,7 @@ export function createSpatialHud({ scene, canvas, getCamera, getTargets, resolve
       }
       canShow = !pointerUsed || pointerInside || mode.spatial || touch;
     }
-    if (object && language !== getLanguage()) { info = hudObjectInfo(object); language = getLanguage(); paint(); }
+    if (object && (language !== getLanguage() || motionStamp(object)!==displayedStamp)) { info = hudObjectInfo(object); language = getLanguage(); displayedStamp=motionStamp(object); paint(); }
     const goal = object && acquired && canShow ? 1 : 0;
     opacity = reducedMotion ? goal : THREE.MathUtils.damp(opacity, goal, goal ? 14 : 18, delta);
     if (opacity < .005) { opacity = 0; if (!acquired) object = info = currentHit = null; }

@@ -15,6 +15,7 @@ import { createCombinedMap } from './combined-map.js';
 import { loadCelestialCatalog } from './celestial-catalog.js';
 import { createPlanetVisual, disposePlanetTextures, updatePlanetVisualLighting } from './planet-visuals.js';
 import { hostView, exoplanets } from './planets.js';
+import { createMoonEphemeris } from './moon-ephemeris.js';
 import { solarMoons, moonsForPlanet, updateSolarPositions } from './moons.js';
 import { planetCameraFraming, overviewDistance } from './planet-navigation.js';
 import { loadConstellationSelection, loadConstellations } from './constellation-catalog.js';
@@ -28,9 +29,10 @@ const vec = (a) => new THREE.Vector3(...a);
 const ease = (t) => t*t*(3-2*t);
 
 export class Universe {
-  constructor({canvas,labelContainer,onSelect=()=>{},onScale=()=>{},onMessage=()=>{},onImmersiveChange=()=>{},onPreviewChange=()=>{},onNavigate=()=>{},onObjectLayersChange=()=>{},onGaiaStreamStatus=()=>{},onCatalogueProgress=()=>{},objectLayers={},initialCombined=false}) {
+  constructor({canvas,labelContainer,onSelect=()=>{},onMotionUpdate=()=>{},onScale=()=>{},onMessage=()=>{},onImmersiveChange=()=>{},onPreviewChange=()=>{},onNavigate=()=>{},onObjectLayersChange=()=>{},onGaiaStreamStatus=()=>{},onCatalogueProgress=()=>{},objectLayers={},initialCombined=false}) {
+    this.moonEphemeris=createMoonEphemeris(solarMoons.map(moon=>moon.id));
     this.canvas=canvas; this.labelContainer=labelContainer;
-    this.onSelect=onSelect;this.onScale=onScale;this.onMessage=onMessage;this.onImmersiveChange=onImmersiveChange;this.onNavigate=onNavigate;
+    this.onSelect=onSelect;this.onMotionUpdate=onMotionUpdate;this.onScale=onScale;this.onMessage=onMessage;this.onImmersiveChange=onImmersiveChange;this.onNavigate=onNavigate;
     this.objectLayers=Object.fromEntries(['planets','stars','nebulae'].map(name=>[name,objectLayers[name]!==false]));this.onObjectLayersChange=onObjectLayersChange;this.onGaiaStreamStatus=onGaiaStreamStatus;this.gaiaSkyView=null;this.onCatalogueProgress=onCatalogueProgress;
     this.index=0;this.earthVisible=true;this.earthPerspective=false;this.immersive=false;this.focusedPlanet=null;this.focusedMoonSystem=null;this.viewContext=scales[0];this.objects=SOLAR_OBJECTS;this.systemHost=null;this.bodyVisuals=new Map();this.bodyWorldPosition=new THREE.Vector3();this.lightWorldPosition=new THREE.Vector3();this.bodyLightDirection=new THREE.Vector3();this.layers={labels:true,grid:true,particles:true};this.quality='high';
     this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -299,7 +301,7 @@ export class Universe {
   buildCombinedMap(data,{preserveNavigation=false,deferCatalogue=false,initial=false}={}){
     if(this.disposed)return false;
     this.viewRequest++;this.catalogueData=deferCatalogue?null:data;this.systemHost=null;if(!deferCatalogue)this.environment?.setCatalogue(data);
-    updateSolarPositions(Date.now());
+    updateSolarPositions(Date.now(),this.moonEphemeris?.at(Date.now()));
     const view=createCombinedMap({catalogue:data,planets:SOLAR_OBJECTS,exoplanets,pixelRatio:this.renderer.getPixelRatio(),quality:this.quality,progressive:true,deferCatalogue,reducedMotion:this.reducedMotion,onProgress:progress=>{
       if(this.index===9&&this.combinedView===view&&!this.disposed){
         if(!progress.loading&&view.group.userData.opening)this.desktopOpeningAge=0;
@@ -459,7 +461,7 @@ export class Universe {
     if(index!==9)this.onCatalogueProgress(null);
     if(preserveNavigation||previousIndex===7||previousIndex===8||index===7||index===8){for(const retiring of this.retiring)this.disposeGroup(retiring.group);this.retiring=[];if(this.content){this.disposeGroup(this.content);this.content=null;}}
     if(this.content)this.retiring.push({group:this.content,start:this.elapsed});
-    if(index===0)updateSolarPositions(Date.now());
+    if(index===0)updateSolarPositions(Date.now(),this.moonEphemeris?.at(Date.now()));
     this.solarMinute=null;
     this.index=index;this.objects=objects;this.viewContext=context;this.focusedPlanet=null;this.focusedMoonSystem=null;this.bodyVisuals.clear();this.targets=[];this.labels.forEach(l=>l.element.remove());this.labels=[];
     this.controls.enabled=!this.isSkyNavigation()&&!this.renderer.xr.isPresenting&&!this.preview?.isActive;
@@ -509,15 +511,11 @@ export class Universe {
     const second = Math.floor(utcMs/1000);
     if (second === this.spinSecond && minute === this.solarMinute) return;
     this.spinSecond=second;
-    if (minute === this.solarMinute) {
-      for (const body of catalog.solar) if (body.ephemeris) {
-        const surface=this.bodyVisuals.get(body.id)?.userData.surface;
-        if (surface) surface.rotation.y=planetOrientation(body.id,utcMs).angle;
-      }
-      return;
-    }
-    this.solarMinute = minute;
-    updateSolarPositions(utcMs);
+    const week=this.moonEphemeris?.at(utcMs) || null;
+    const refreshGuides=minute!==this.solarMinute || week!==this.loadedMoonWeek;
+    this.loadedMoonWeek=week;
+    this.solarMinute=minute;
+    updateSolarPositions(utcMs,week,refreshGuides);
     const inspecting = this.focusedPlanet || this.focusedMoonSystem;
     for (const record of SOLAR_OBJECTS) {
       const visual = this.bodyVisuals.get(record.id);
@@ -529,6 +527,12 @@ export class Universe {
         this.controls.target.add(movement);
         this.camera.position.add(movement);
       }
+      if (record.bodyKind==='moon') {
+        object.moonState=record.moonState;
+        object.positionKind=record.positionKind;
+        object.positionNote=record.positionNote;
+        object.localPosition=record.localPosition;
+      }
       object.position = record.position;
       marker.position.fromArray(record.position);
       if (this.selected?.id === object.id && this.selectionRing) {
@@ -538,6 +542,10 @@ export class Universe {
       if (!record.ephemeris) continue;
       object.ephemeris = record.ephemeris;
       const {ra,dec,angle} = planetOrientation(record.id,utcMs);
+      if (!refreshGuides) {
+        if (visual.userData.surface) visual.userData.surface.rotation.y=angle;
+        continue;
+      }
       // IAU equator node, north pole and their cross product in atlas coordinates.
       const node = new THREE.Vector3(-Math.sin(ra),0,-Math.cos(ra));
       const pole = new THREE.Vector3(Math.cos(dec)*Math.cos(ra),Math.sin(dec),-Math.cos(dec)*Math.sin(ra));
@@ -546,9 +554,19 @@ export class Universe {
       surface.rotation.y = angle;
       if (this.index === 0) {
         const moons = this.content.getObjectByName('moon-orbits-'+record.id);
-        if (moons) moons.position.copy(marker.position);
+        if (moons) {
+          moons.position.copy(marker.position);
+          for (const line of moons.children) {
+            const moon=solarMoons.find(body=>body.id===line.userData.orbitBodyId);
+            const points=orbitPath(moon,record.position).map(point=>vec(point).sub(marker.position));
+            line.geometry.setFromPoints(points);
+            line.geometry.computeBoundingSphere();
+          }
+        }
       }
     }
+    if (!refreshGuides) return;
+    if (this.selected?.bodyKind==='moon') this.onMotionUpdate?.(this.selected);
     if (this.index === 9) this.combinedView.refreshSolarOrbits();
     else for (const line of this.content.getObjectByName('orbits').children) {
       const body = catalog.solar.find(object=>object.id===line.userData.orbitBodyId);
@@ -779,7 +797,14 @@ export class Universe {
     this.gaiaSkyView?.update(dt,this.renderer.xr.isPresenting?this.renderer.xr.getCamera():this.camera,this.mapRoot);
     const spatial=Boolean(this.preview?.isActive||this.xr?.isPresenting);
     const comfortOpacity=this.renderer.xr.isPresenting?(this.xr.transitionOpacity??1):1;
-    if(this.index===9)this.combinedView?.update?.(dt,this.reducedMotion);
+    if(this.index===9 && this.combinedView){
+      const epoch=this.selected?.positionEpoch;
+      this.combinedView.update?.(dt,this.reducedMotion);
+      if(this.selected?.catalogueAstrometry && this.selected.positionEpoch!==epoch){
+        this.selectionRing?.position.fromArray(this.selected.position);
+        this.onMotionUpdate?.(this.selected);
+      }
+    }
     if(this.desktopOpeningAge!=null)this.desktopOpeningAge+=dt;
     const opening=this.index===9&&!this.reducedMotion&&this.combinedView?.group.userData.opening&&(this.combinedView.loading||this.desktopOpeningAge<4.5);
     this.effects.setOpacity?.(spatial?1:opening?(this.combinedView.loading? .7:.7*(1-THREE.MathUtils.smoothstep(this.desktopOpeningAge,1.5,4.5))):0);
@@ -805,5 +830,5 @@ export class Universe {
     const effectsVisible=comfortEffects?.visible;if(comfortEffects)comfortEffects.visible=false;
     try{this.renderer.render(this.scene,this.camera);}finally{if(comfortEffects)comfortEffects.visible=effectsVisible;}
   }
-  dispose(){this.gaiaSkyView?.dispose();this.disposed=true;this.viewRequest++;this.canvas.removeEventListener('pointermove',this.onSkyMove);this.canvas.removeEventListener('pointercancel',this.onSkyCancel);this.canvas.removeEventListener('wheel',this.onSkyWheel);this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.hud.dispose();this.preview.dispose();this.effects.dispose();this.environment.dispose();this.controls.dispose();this.xr.dispose?.();this.disposeGroup(this.mapRoot);this.disposeGroup(this.sky);this.glowTexture.dispose();disposePlanetTextures();this.renderer.dispose();this.canvas.removeEventListener('pointerdown',this.onPointerDown);this.canvas.removeEventListener('pointerup',this.onPointerUp);this.canvas.removeEventListener('webglcontextlost',this.onContextLost);this.labels.forEach(l=>l.element.remove());}
+  dispose(){this.moonEphemeris?.dispose();this.gaiaSkyView?.dispose();this.disposed=true;this.viewRequest++;this.canvas.removeEventListener('pointermove',this.onSkyMove);this.canvas.removeEventListener('pointercancel',this.onSkyCancel);this.canvas.removeEventListener('wheel',this.onSkyWheel);this.renderer.setAnimationLoop(null);this.resizeObserver.disconnect();this.hud.dispose();this.preview.dispose();this.effects.dispose();this.environment.dispose();this.controls.dispose();this.xr.dispose?.();this.disposeGroup(this.mapRoot);this.disposeGroup(this.sky);this.glowTexture.dispose();disposePlanetTextures();this.renderer.dispose();this.canvas.removeEventListener('pointerdown',this.onPointerDown);this.canvas.removeEventListener('pointerup',this.onPointerUp);this.canvas.removeEventListener('webglcontextlost',this.onContextLost);this.labels.forEach(l=>l.element.remove());}
 }

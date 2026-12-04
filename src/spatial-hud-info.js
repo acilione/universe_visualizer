@@ -78,7 +78,8 @@ export function hudObjectInfo(object) {
   if (object.bodyKind === 'moon' || object.isMoon) {
     add(t('Parent', 'Corpo principale'), text(object.parentName) || text(object.parentId));
     scalar(t('Mean radius', 'Raggio medio'), object.radiusKm, 'km');
-    scalar(t('Semimajor axis', 'Semiasse maggiore'), object.semiMajorAxisKm, 'km');
+    if(object.moonState)scalar(t('Range from planet','Distanza dal pianeta'),object.moonState.distanceKm,'km',0);
+    else scalar(t('Semimajor axis', 'Semiasse maggiore'), object.semiMajorAxisKm, 'km');
     scalar(t('Orbital period', 'Periodo orbitale'), object.periodDays, t('days', 'giorni'), 4);
     if (!rows.length) distance();
   } else if (object.bodyKind === 'exoplanet') {

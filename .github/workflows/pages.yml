@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '37 3 1,15 * *'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Prepare eight weeks of satellite ephemerides for Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          if python3 scripts/import-moon-ephemerides.py --check; then exit 0; fi
+          python3 -m venv "$RUNNER_TEMP/moon-env"
+          "$RUNNER_TEMP/moon-env/bin/pip" install 'astropy>=6,<8' 'jplephem==2.24'
+          "$RUNNER_TEMP/moon-env/bin/python" scripts/import-moon-ephemerides.py
       - run: npm run build
         env:
           BASE_PATH: /universe_visualizer/

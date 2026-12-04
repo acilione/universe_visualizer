@@ -1,10 +1,10 @@
+import { propagateProperMotion } from './stellar-motion.js';
 import { t, locale } from './i18n.js';
 
 export const GAIA_DR4_SOURCE = 'https://www.cosmos.esa.int/web/gaia/data-release-4';
 export const GAIA_DR4_DATA_MODEL = 'https://gea.esac.esa.int/archive/documentation/GDR4/';
 export const GAIA_HIP_MATCH_SOURCE = 'https://gaia.aip.de/metadata/gaiadr4/dr3_neighbourhood/';
 const RAD = Math.PI / 180;
-const MAS_TO_RAD = RAD / 3600000;
 const COLLISION_RADIUS_ARCSEC = 5;
 const CROSSMATCH_TABLE = 'gaiadr4.dr3_neighbourhood';
 const SOURCE_TABLE = 'gaiadr4.gaia_source';
@@ -20,21 +20,8 @@ export function gaiaSourceId(value) {
   return value;
 }
 
-// ICRS stays ICRS: this propagates the observation epoch, not an equinox rotation.
-// Gaia pmra is mu_alpha * cos(delta), so the tangent-vector update remains finite
-// at the poles. It is a first-order angular propagation, without perspective
-// acceleration or covariance propagation; the native J2017.5 values are retained.
 export function propagateGaia(row, targetEpoch = 2000) {
-  const nativeEpoch = Number.isFinite(row.refEpoch) ? row.refEpoch : 2017.5;
-  if (!validPosition(row) || !Number.isFinite(targetEpoch) || !Number.isFinite(row.pmRaMasYr) || !Number.isFinite(row.pmDecMasYr)) {
-    return { raDeg: row.raDeg, decDeg: row.decDeg, positionEpoch: nativeEpoch, positionPropagated: false };
-  }
-  const a = row.raDeg * RAD, d = row.decDeg * RAD, dt = (targetEpoch - nativeEpoch) * MAS_TO_RAD;
-  const x = Math.cos(d) * Math.cos(a) + dt * (-row.pmRaMasYr * Math.sin(a) - row.pmDecMasYr * Math.sin(d) * Math.cos(a));
-  const y = Math.cos(d) * Math.sin(a) + dt * (row.pmRaMasYr * Math.cos(a) - row.pmDecMasYr * Math.sin(d) * Math.sin(a));
-  const z = Math.sin(d) + dt * row.pmDecMasYr * Math.cos(d);
-  return { raDeg: (Math.atan2(y, x) / RAD + 360) % 360, decDeg: Math.atan2(z, Math.hypot(x, y)) / RAD,
-    positionEpoch: targetEpoch, positionPropagated: targetEpoch !== nativeEpoch };
+  return propagateProperMotion(row, Number.isFinite(row.refEpoch) ? row.refEpoch : 2017.5, targetEpoch);
 }
 
 const vector = row => {

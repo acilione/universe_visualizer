@@ -24,6 +24,11 @@ export function celestialMeasurements(object, isModal = false) {
     row(t('RIGHT ASCENSION', 'ASCENSIONE RETTA') + suffix, number(info.raDeg, precision, '°')),
     row(t('DECLINATION', 'DECLINAZIONE') + suffix, number(info.decDeg, precision, '°'))
   ];
+  if (isModal && info.catalogueAstrometry) {
+    const source=info.catalogueAstrometry;
+    rows.push(row(t('CATALOGUE RA / DEC','AR / DEC DI CATALOGO')+' · '+epochLabel(source),
+      number(source.raDeg,precision,'°')+' / '+number(source.decDeg,precision,'°')));
+  }
   if (nebula) {
     const diameter = Number.isFinite(info.angularSizeArcmin)
       ? (info.angularSizeIsUpperLimit ? '≤ ' : '') + number(info.angularSizeArcmin, 2, 'arcmin')

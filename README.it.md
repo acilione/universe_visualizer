@@ -26,6 +26,8 @@ La cartella `dist/` è pubblicabile su un hosting statico HTTPS. I tasselli e le
 
 L'atlante normale e le viste immersive partono dalla mappa combinata di pianeti, satelliti, stelle e nebulose, rispettando i livelli scelti. La mappa combinata è attiva dal primo fotogramma: pianeti e comandi sono disponibili subito, mentre stelle e nebulose compaiono nella stessa scena senza cambiare vista o posizione della telecamera. Una breve apertura olografica accompagna il caricamento; la preferenza di movimento ridotto disattiva le animazioni. La scelta esplicita di un’altra vista prevale sul caricamento tardivo.
 
+Nella mappa combinata, per 118.093 delle 118.356 stelle del catalogo di base sono disponibili entrambe le componenti del moto proprio e l’epoca. La direzione celeste viene calcolata per la data del dispositivo e aggiornata a piccoli gruppi al cambio di giorno UTC. Le schede mostrano anche le coordinate di catalogo. Stelle prive dei dati necessari e nebulose mantengono le direzioni di catalogo.
+
 Seleziona **Gaia DR4** accanto a **Mappa combinata** per aprire il rilievo angolare. La panoramica comprende 3.722 sorgenti fino alla magnitudine Gaia G = 5,5. Ingrandendo si caricano i tasselli regionali, che insieme alla panoramica coprono 61.430 sorgenti fino a G = 8 su tutto il cielo. Le posizioni ICRS si riferiscono all’epoca J2017.5.
 
 **Torna alla mappa** ripristina la vista precedente e l’inquadratura. Per campi di raggio fino a 2°, l’app richiede all’archivio Gaia fino a 1.500 sorgenti in ordine di luminosità.
@@ -46,7 +48,7 @@ Dieci satelliti usano modelli 3D NASA o prodotti scientifici NASA PDS, inclusa l
 
 Pianeti e satelliti usano mappe e prodotti di visualizzazione NASA dove disponibili. La Luna combina immagini LRO e altimetria misurata. I semiassi NASA/JPL riproducono lo schiacciamento dei pianeti e le proporzioni dei satelliti irregolari; Saturno e Urano includono anelli con raggi documentati.
 
-Le schede indicano fonte delle immagini, bande osservative, copertura e dati di forma. Venere e Titano mostrano gli strati opachi di nubi e foschia; le superfici degli esopianeti restano illustrative. La luce segue il Sole anche quando si sposta la mappa in VR. Le posizioni eliocentriche degli otto pianeti seguono l’orologio del dispositivo, usando gli elementi approssimati JPL 1800–2050. Il calcolo locale viene aggiornato ogni minuto, al ritorno nella scheda e al ricaricamento. La Terra usa il baricentro Terra–Luna. Le orbite sono ellittiche con distanze compresse. Gli assi e la rotazione seguono i termini lineari IAU, con aggiornamento ogni secondo. Le fasi delle lune e degli esopianeti restano illustrative. Il rilievo LOLA deforma la superficie lunare in scala fisica.
+Le schede indicano fonte delle immagini, bande osservative, copertura e dati di forma. Venere e Titano mostrano gli strati opachi di nubi e foschia; le superfici degli esopianeti restano illustrative. La luce segue il Sole anche quando si sposta la mappa in VR. Le posizioni eliocentriche degli otto pianeti seguono l’orologio del dispositivo, usando gli elementi approssimati JPL 1800–2050. Il calcolo locale viene aggiornato ogni minuto, al ritorno nella scheda e al ricaricamento. La Terra usa il baricentro Terra–Luna. Le orbite sono ellittiche con distanze compresse. Gli assi e la rotazione seguono i termini lineari IAU, con aggiornamento ogni secondo. Le 28 lune incluse seguono le effemeridi JPL. Nella mappa combinata gli esopianeti sono rappresentati nella direzione della stella ospite. Il rilievo LOLA deforma la superficie lunare in scala fisica.
 
 [Confronto con immagini NASA per ciascun corpo](BODY_APPEARANCE_AUDIT.md) · [Fonti e copertura](REALISTIC_SURFACES.md) · [Crediti delle texture](TEXTURE_SOURCES.md).
 
@@ -170,7 +172,7 @@ La verifica del riferimento terrestre e della camera usa **npm run test:earth-re
 
 ## Satelliti naturali
 
-Il catalogo **Pianeti e satelliti** include 28 satelliti principali di sei pianeti, compresa la Luna terrestre. Le schede mostrano raggio medio, semiasse maggiore e periodo orbitale medio da NASA/JPL. **Satelliti principali** filtra il catalogo per pianeta; **Osserva il sistema di satelliti** inquadra il pianeta con le sue lune. Ogni satellite si può selezionare e osservare da vicino anche in VR. Le orbite sono schematiche; questa è una selezione dei satelliti conosciuti. Dati e fonti: [DATA_MOONS.md](DATA_MOONS.md).
+Il catalogo **Pianeti e satelliti** include 28 satelliti principali di sei pianeti, compresa la Luna terrestre. Le schede mostrano raggio medio, semiasse maggiore e periodo orbitale medio da NASA/JPL. **Satelliti principali** filtra il catalogo per pianeta; **Osserva il sistema di satelliti** inquadra il pianeta con le sue lune. Ogni satellite si può selezionare e osservare da vicino anche in VR. La direzione di ciascuna luna rispetto al pianeta segue l’orologio del dispositivo. La scheda indica distanza tra i centri e istante UTC. Dati e fonti: [DATA_MOONS.md](DATA_MOONS.md).
 
 ## Stelle e nebulose NASA
 

@@ -18,6 +18,13 @@ export function circularOrbitPath(body,center=[0,0,0],segments=240){
 }
 
 export function orbitPath(body, center, segments=240) {
+  if (body.moonState) {
+    const {radial,tangent} = body.moonState;
+    return Array.from({length:segments+1},(_,i)=>{
+      const angle = 2*Math.PI*i/segments;
+      return radial.map((v,k)=>(center?.[k]||0)+body.orbitRadius*(v*Math.cos(angle)+tangent[k]*Math.sin(angle)));
+    });
+  }
   if (!body.ephemeris) return circularOrbitPath(body,center,segments);
   const orbit=body.ephemeris;
   return Array.from({length:segments+1},(_,i)=>orbitPoint(orbit,body.orbit,orbit.E+i*2*Math.PI/segments));

@@ -27,7 +27,11 @@
   "implementation": [
     {
       "file": "src/gaia-catalog.js",
-      "sha256": "31c1fb13bd47a595d1b8edbf86e073f61b9487a31e4fffca6013a5582681f0b7"
+      "sha256": "38a834e7ed8390bcb27e347e437f7a120b2b199a70f0637044621e8ab44b47e9"
+    },
+    {
+      "file": "src/stellar-motion.js",
+      "sha256": "854670ff0a0cccbec18aac2ebf6dddc95f10d4d914e4ca43b5f241842e8f79c8"
     },
     {
       "file": "src/celestial-catalog.js",
@@ -35,7 +39,7 @@
     },
     {
       "file": "scripts/audit-gaia.mjs",
-      "sha256": "976f1ac240933e9aa005278e44d0cb3891b551b514e54318a991f255467d1b40"
+      "sha256": "1818833f56b94a285698d6fc7b74a30df62d66f6fd4c8c5cb5dbc113eaf74383"
     }
   ],
   "selection": {

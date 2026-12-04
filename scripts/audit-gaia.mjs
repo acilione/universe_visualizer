@@ -5,7 +5,7 @@ import { mergeGaiaCatalog } from '../src/gaia-catalog.js';
 
 const root = new URL('../', import.meta.url);
 const inputFiles = ['public/catalog/nasa-hipparcos.json', 'public/catalog/nasa-stars.json', 'public/catalog/nasa-nebulae.json', 'public/catalog/gaia-dr4/comparison.json'];
-const implementationFiles = ['src/gaia-catalog.js', 'src/celestial-catalog.js', 'scripts/audit-gaia.mjs'];
+const implementationFiles = ['src/gaia-catalog.js', 'src/stellar-motion.js', 'src/celestial-catalog.js', 'scripts/audit-gaia.mjs'];
 const sha256 = content => createHash('sha256').update(content).digest('hex');
 const inputs = await Promise.all(inputFiles.map(async file => {
   const content = await readFile(new URL(file, root));

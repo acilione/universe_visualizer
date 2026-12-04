@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { t, formatNumber } from './i18n.js';
+import { julianYear, propagateProperMotion } from './stellar-motion.js';
 import { equatorialVector } from './sky-math.js';
 import { createPlanetVisual } from './planet-visuals.js';
 import {orbitPath} from './orbit-paths.js';
@@ -95,7 +96,22 @@ export function indexedPicking(points, objects, pickRadius, deferred=false) {
       index: bestIndex, object: this, dataObject: objects[bestIndex],
     });
   };
-  return {append};
+  function move(index, previous) {
+    const next = objects[index].position;
+    const bin = position => keyFor(...position.map(value => Math.floor(value / CELL_SIZE)));
+    const from = bin(previous);
+    if (from !== bin(next)) {
+      const bucket = cells.get(from);
+      const slot = bucket.indices.indexOf(index);
+      bucket.indices.splice(slot, 1);
+      if (!bucket.indices.length) cells.delete(from);
+      append(index, index + 1);
+    } else {
+      rawBounds.expandByPoint(point.fromArray(next));
+      bounds.copy(rawBounds).expandByScalar(pickRadius);
+    }
+  }
+  return {append, move};
 }
 
 export function cataloguePoints(objects, kind, pixelRatio, {capacity=objects.length,deferred=false}={}) {
@@ -142,6 +158,17 @@ export function cataloguePoints(objects, kind, pixelRatio, {capacity=objects.len
     fill(start,end);index.append(start,end);
     for(const attribute of Object.values(geometry.attributes)){attribute.addUpdateRange(start*attribute.itemSize,(end-start)*attribute.itemSize);attribute.needsUpdate=true;}
     geometry.setDrawRange(0,end);
+  };
+  points.userData.refreshPositions=(start,end,refresh)=>{
+    for(let i=start;i<end;i++){
+      const previous=objects[i].position;
+      if(!refresh(objects[i]))continue;
+      positions.set(objects[i].position,i*3);
+      index.move(i,previous);
+    }
+    const attribute=geometry.attributes.position;
+    attribute.addUpdateRange(start*3,(end-start)*3);
+    attribute.needsUpdate=true;
   };
   return points;
 }
@@ -206,29 +233,18 @@ function solarOrbits(objects) {
   for (const body of objects) {
     const parent = byId.get(body.parentId);
     if (body.bodyKind === 'moon' && !parent) continue;
-    if (body.ephemeris) {
-      guides.push({body});
-      continue;
-    }
-    const points = orbitPath(body,parent?.position,segments);
-    if (!points.length) continue;
-    // A moon's guide keeps its local shape as its parent moves around the Sun.
-    if (parent) for (const point of points) {
-      for (let axis=0; axis<3; axis++) point[axis] -= parent.position[axis];
-    }
-    guides.push({body,parent,points});
+    if (parent || body.ephemeris || body.orbit>0) guides.push({body,parent});
   }
   const attribute = new THREE.BufferAttribute(new Float32Array(guides.length*segments*6),3);
   const geometry = new THREE.BufferGeometry().setAttribute('position',attribute);
   function refreshSolarOrbits() {
     let vertex = 0;
     for (const guide of guides) {
-      const points = guide.points || orbitPath(guide.body,undefined,segments);
-      const [x,y,z] = guide.parent?.position || [0,0,0];
+      const points = orbitPath(guide.body,guide.parent?.position,segments);
       for (let k=0; k<segments; k++) {
         const a = points[k], b = points[k+1];
-        attribute.setXYZ(vertex++,a[0]+x,a[1]+y,a[2]+z);
-        attribute.setXYZ(vertex++,b[0]+x,b[1]+y,b[2]+z);
+        attribute.setXYZ(vertex++,a[0],a[1],a[2]);
+        attribute.setXYZ(vertex++,b[0],b[1],b[2]);
       }
     }
     attribute.needsUpdate = true;
@@ -243,7 +259,7 @@ function solarOrbits(objects) {
 }
 
 /** A walkable schematic Solar System surrounded by catalogue sky directions. */
-export function createCombinedMap({catalogue = {}, planets = [], exoplanets = [], pixelRatio = 1, quality = 'high', planetVisual = createPlanetVisual, progressive=false, onProgress=()=>{}, deferCatalogue=false, reducedMotion=false} = {}) {
+export function createCombinedMap({catalogue = {}, planets = [], exoplanets = [], pixelRatio = 1, quality = 'high', planetVisual = createPlanetVisual, progressive=false, onProgress=()=>{}, deferCatalogue=false, reducedMotion=false, utcMs=Date.now()} = {}) {
   const group = new THREE.Group(); group.name = 'map';
   const layers = Object.fromEntries(['planets', 'stars', 'nebulae'].map(name => {const layer = new THREE.Group();layer.name = `combined-${name}`;group.add(layer);return [name, layer];}));
   const byId = new Map(), objects = [], targets = [], unplacedCounts = {planets: 0, stars: 0, nebulae: 0};
@@ -256,10 +272,26 @@ export function createCombinedMap({catalogue = {}, planets = [], exoplanets = []
   const hostNote = t(
     'Marker at the host\u2019s catalogue sky direction. Planets in the same system share a direction; individual orbits are not resolved in this projection.',
     'Marcatore nella direzione celeste di catalogo della stella ospite. I pianeti dello stesso sistema condividono una direzione; le singole orbite non sono risolte in questa proiezione.');
+  let motionDay = Math.floor(utcMs / 86400000), starEpoch = julianYear(utcMs), refreshIndex = Infinity;
+  const motionNote = t('Sky direction estimated for the displayed epoch using measured stellar proper motion.','Direzione celeste stimata per l’epoca indicata usando il moto proprio misurato.');
+  function updateStarPosition(object) {
+    const source = object.catalogueAstrometry;
+    if (!source || object.positionEpoch === starEpoch) return false;
+    const current = propagateProperMotion(source,source.positionEpoch,starEpoch);
+    Object.assign(object,current);
+    object.position = equatorialVector(current.raDeg,current.decDeg,RADIUS);
+    return true;
+  }
   const project = (entry,layer,host=false) => {
     if(byId.has(entry.id))return byId.get(entry.id);
     const known=coordinatesKnown(entry);
-    const object={...entry,combinedLayer:layer,position:known?equatorialVector(entry.raDeg,entry.decDeg,RADIUS):null,positionKind:known?'sky-projection':'unplaced',positionNote:host?`${skyNote} ${hostNote}`:entry.bodyKind==='nebula'?`${skyNote} ${positionNote}`:skyNote};
+    const object={...entry,combinedLayer:layer,position:null,positionKind:known?'sky-projection':'unplaced',positionNote:host?`${skyNote} ${hostNote}`:entry.bodyKind==='nebula'?`${skyNote} ${positionNote}`:skyNote};
+    if (known && layer==='stars' && [entry.pmRaMasYr,entry.pmDecMasYr,entry.positionEpoch].every(Number.isFinite)) {
+      object.catalogueAstrometry=entry;
+      object.positionNote=motionNote;
+      updateStarPosition(object);
+    }
+    if(known && !object.position)object.position=equatorialVector(entry.raDeg,entry.decDeg,RADIUS);
     byId.set(object.id,object);return object;
   };
   const skyRecords = (entries, layer, host = false) => entries.map(entry => {
@@ -355,7 +387,16 @@ export function createCombinedMap({catalogue = {}, planets = [], exoplanets = []
     }
     notify();ready=start();return true;
   }
-  function update(dt,motionReduced=reducedMotion){
+  function update(dt,motionReduced=reducedMotion,now=Date.now()){
+    const day=Math.floor(now/86400000);
+    if(day!==motionDay){
+      motionDay=day;starEpoch=julianYear(now);refreshIndex=0;
+    }
+    if(refreshIndex<stars.length){
+      const end=Math.min(refreshIndex+256,stars.length);
+      clouds.stars.userData.refreshPositions(refreshIndex,end,updateStarPosition);
+      refreshIndex=end===stars.length?Infinity:end;
+    }
     reducedMotion=motionReduced;revealTime+=Math.max(0,Math.min(dt,.1));
     for(const points of Object.values(clouds)){
       points.material.uniforms.uArrivalTime.value=revealTime;
