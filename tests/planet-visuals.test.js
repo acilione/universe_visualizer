@@ -148,21 +148,36 @@ test('shader light direction follows the world star and ignores invalid zero vec
 });
 
 test('tidally locked moon major axis points toward its parent; spin metadata avoids double retrograde', () => {
-  const phase = 1.2;
-  const phobos = make('phobos', { bodyKind: 'moon', phase });
+  const position = [1.3, .4, -.8];
+  const phobos = make('phobos', { bodyKind: 'moon', localPosition: position });
   const venus = make('venus');
   const uranus = make('uranus');
   try {
-    const toParent = new THREE.Vector3(-Math.cos(phase), 0, -Math.sin(phase));
-    const majorAxis = new THREE.Vector3(1, 0, 0).applyEuler(phobos.userData.surface.rotation);
+    const rotation = phobos.getObjectByName('body-axis').quaternion;
+    const north = new THREE.Vector3(0, 1, 0).applyQuaternion(rotation);
+    const toParent = new THREE.Vector3(...position).negate().projectOnPlane(north).normalize();
+    const majorAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(rotation);
     assert.ok(majorAxis.distanceTo(toParent) < 1e-10);
-    assert.equal(phobos.userData.surface.userData.staticOrientation, true);
+    assert.equal(phobos.userData.surface.userData.staticOrientation, false);
     assert.equal(phobos.userData.surface.userData.tidallyLocked, true);
     for (const visual of [venus, uranus]) {
       assert.ok(visual.getObjectByName('body-axis').rotation.z > Math.PI / 2);
       assert.ok(visual.userData.surface.userData.rotationPeriodHours > 0);
     }
   } finally { [phobos, venus, uranus].forEach(dispose); disposePlanetTextures(); }
+});
+
+test('lunar longitude zero samples the middle of the lunar map and the seams of the Europa and Ariel maps', () => {
+  for (const [id, longitudeZeroU] of [['moon', .5], ['europa', 0], ['ariel', 0]]) {
+    const visual = make(id, {bodyKind: 'moon'});
+    try {
+      const {uv, position} = surface(visual).geometry.attributes;
+      const i = Array.from({length: uv.count}, (_, i) => i)
+        .find(i => uv.getX(i) === longitudeZeroU && uv.getY(i) === .5);
+      const geographicDirection = new THREE.Vector3().fromBufferAttribute(position, i).normalize();
+      assert.ok(geographicDirection.distanceTo(new THREE.Vector3(1,0,0)) < 1e-6, id);
+    } finally { dispose(visual); }
+  }
 });
 
 test('native official mesh normalization preserves topology, UVs and irregular relief', () => {

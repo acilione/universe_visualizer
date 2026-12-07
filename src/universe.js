@@ -9,6 +9,7 @@ import { createDesktopImmersive } from './desktop-immersive.js';
 import { createImmersiveEffects } from './immersive-effects.js';
 import { createImmersiveEnvironment } from './immersive-environment.js';
 import { createSpatialHud } from './spatial-hud.js';
+import { moonRotationDays, setMoonOrientation } from './moon-orientation.js';
 import { planetOrientation } from './planet-ephemeris.js';
 import {orbitPath} from './orbit-paths.js';
 import { createCombinedMap } from './combined-map.js';
@@ -516,6 +517,7 @@ export class Universe {
     this.loadedMoonWeek=week;
     this.solarMinute=minute;
     updateSolarPositions(utcMs,week,refreshGuides);
+    const days = moonRotationDays(utcMs);
     const inspecting = this.focusedPlanet || this.focusedMoonSystem;
     for (const record of SOLAR_OBJECTS) {
       const visual = this.bodyVisuals.get(record.id);
@@ -533,6 +535,7 @@ export class Universe {
         }
       }
       if (record.bodyKind==='moon') {
+        setMoonOrientation(visual.userData.surface.parent.quaternion, record, days);
         object.moonState=record.moonState;
         object.positionKind=record.positionKind;
         object.positionNote=record.positionNote;
@@ -669,16 +672,17 @@ export class Universe {
       // Start inspection on the illuminated side; orbit controls can reveal the night side.
       const direction=this.sunLight.position.clone().sub(target);
       if(direction.lengthSq()<1e-12)direction.set(.1,.28,1);
-      direction.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),.45);direction.y+=.24;direction.normalize();
       const latitude=visual?.userData.appearance?.inspectionLatitudeDeg;
       if(Number.isFinite(latitude)){
         // Voyager imaged the southern hemispheres of these moons. Start where
         // data exist, while retaining the light-facing azimuth and free orbit.
         const pole=new THREE.Vector3(0,1,0).applyQuaternion(visual.getObjectByName('body-axis')?.quaternion||new THREE.Quaternion());
         direction.addScaledVector(pole,-direction.dot(pole));
-        if(direction.lengthSq()<1e-12)direction.set(0,0,1);
+        if(direction.lengthSq()<1e-12)direction.set(1,0,0).applyQuaternion(visual.userData.surface.parent.quaternion);
         const radians=THREE.MathUtils.degToRad(THREE.MathUtils.clamp(latitude,-80,80));
         direction.normalize().multiplyScalar(Math.cos(radians)).addScaledVector(pole,Math.sin(radians));
+      }else{
+        direction.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),.45);direction.y+=.24;direction.normalize();
       }
       if(object.id==='sun'){
         // The dated SDO hemisphere rotates with the photosphere, not the camera.

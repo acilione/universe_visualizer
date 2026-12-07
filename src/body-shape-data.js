@@ -3,8 +3,8 @@
 // These reference ellipsoids are measured shape approximations, NOT resolved terrain.
 // The corresponding render axes are [x, polar y, equatorial z]. Display size is
 // normalized to the largest semiaxis; catalogue radii/distances stay unchanged.
-// Planet obliquities are from NASA NSSDCA fact sheets. Pole longitude, spin phase,
-// and moon orbital planes remain schematic; this is not a SPICE ephemeris model.
+// Planet obliquities are from NASA NSSDCA fact sheets. Runtime orientations
+// use planet-ephemeris.js and moon-orientation.js.
 // Rotation period uses the linear IAU prime-meridian rate only (no libration).
 // Positive periods are deliberate: obliquity >90 degrees already reverses spin.
 export const BODY_SHAPE_SOURCE = 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc';

@@ -4,6 +4,26 @@ import { mkdir, readFile } from 'node:fs/promises';
 const officialSurfaces = JSON.parse(await readFile(new URL('../src/official-surfaces.json', import.meta.url), 'utf8'));
 await mkdir('test-results', { recursive: true });
 const browser = await chromium.launch({ headless:true, args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+// Use the rendered hierarchy so changing an asset, its parent or an XR map
+// transform cannot silently put the lunar far side toward Earth.
+function lunarViewFromEarth() {
+  const visual = atlas.bodyVisuals.get('moon');
+  const earth = atlas.bodyVisuals.get('earth');
+  const point = visual.position.clone();
+  const toEarth = earth.getWorldPosition(point).sub(visual.getWorldPosition(point.clone())).normalize();
+  const bodyFrame = visual.userData.surface.getWorldQuaternion(visual.quaternion.clone());
+  toEarth.applyQuaternion(bodyFrame.invert());
+  return {
+    longitude: Math.atan2(-toEarth.z, toEarth.x) * 180 / Math.PI,
+    latitude: Math.asin(toEarth.y) * 180 / Math.PI,
+    dated: Boolean(visual.parent.userData.object.moonState),
+  };
+}
+async function checkLunarHemisphere(page) {
+  const {longitude, latitude, dated} = await page.evaluate(lunarViewFromEarth);
+  assert.ok(Math.abs(longitude) < (dated ? 10 : .001), 'lunar near side faces Earth');
+  if (dated) assert.ok(Math.abs(latitude) < 8, 'lunar pole gives the expected libration in latitude');
+}
 try {
   const page = await browser.newPage({viewport:{width:1440,height:960},reducedMotion:'reduce'});
   const errors=[];
@@ -19,6 +39,7 @@ try {
   assert.ok(rendered.length>=28);
   for(const moon of rendered){assert.deepEqual(moon.position,moon.expected);assert.ok(moon.hasSurface);assert.ok(moon.hitRadius>=moon.size&&moon.hitRadius<0.4);}
   assert.ok(rendered.find(m=>m.id==='moon').texture.endsWith('/textures/'+officialSurfaces.moon.map),'Moon uses the archived NASA surface map');
+  await checkLunarHemisphere(page);
   await page.evaluate(()=>atlas.focusMoonSystem('earth'));
   await page.waitForFunction(()=>!atlas.cameraFlight);
   const system=await page.evaluate(()=>{
@@ -82,6 +103,9 @@ try {
   });
   assert.deepEqual(xr.calls.map(call=>call.id),['moon','earth']);assert.ok(xr.calls[1].extent>xr.calls[0].extent);assert.deepEqual(xr.after,xr.camera,'VR focus transforms the atlas, not the viewer');
   assert.equal(xr.resetCount,1);assert.deepEqual(xr.resetFocus,[null,null]);assert.equal(xr.flightAfterReset,false,'leaving VR does not restore a reset moon-system focus');
+  await page.evaluate(()=>atlas.showCombinedMap({stars:[],nebulae:[]}));
+  await page.evaluate(()=>{atlas.mapRoot.rotation.set(.3,.9,-.15);atlas.mapRoot.scale.setScalar(.06);});
+  await checkLunarHemisphere(page);
   await page.evaluate(()=>atlas.dispose());
   assert.deepEqual(errors,[]);
   console.log('PASS: all moon meshes and lunar texture, host-centred orbits, mobile system framing, close inspection, picking, layer/immersion state, cross-scale selection and VR focus dispatch.');

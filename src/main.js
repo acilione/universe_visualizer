@@ -1,3 +1,4 @@
+import { moonOrientationKind } from './moon-orientation.js';
 import {fieldUrl,FIELD_LIMIT} from './gaia-dr4.js';
 import { announceReady, announceFailure } from './embed.js';
 import { getLanguage, setLanguage, t, locale } from './i18n.js';
@@ -209,6 +210,13 @@ function moonPositionLabel(object) {
   return number(Math.round(state.distanceKm),'km')+' · '+utc+' UTC';
 }
 
+function moonRotationLabel(object) {
+  switch (moonOrientationKind(object)) {
+    case 'iau': return t('IAU rotation at current UTC', 'Rotazione IAU all’ora UTC corrente');
+    case 'parent-facing': return t('Approximate tidal lock', 'Rotazione sincrona approssimata');
+    default: return t('Orientation unknown', 'Orientamento sconosciuto');
+  }
+}
 function objectMarkup(object, isModal = false) {
   if(object?.id==='constellations-empty')return `<div class="card-top"><span>${t('CONSTELLATIONS','COSTELLAZIONI')}</span>${icon('sparkles')}</div><div class="card-content"><h2>${t('No figures selected','Nessuna figura selezionata')}</h2><p>${t('The stellar catalogue remains visible. Add constellation figures from the selection panel.','Il catalogo stellare resta visibile. Aggiungi le figure delle costellazioni dal pannello di selezione.')}</p><button class="focus-button" data-action="constellations">${t('Choose constellations','Scegli le costellazioni')}</button></div>`;
   const scale = currentScale();
@@ -227,6 +235,7 @@ function objectMarkup(object, isModal = false) {
     <div><span>${t("ORBITAL SEMI-MAJOR AXIS","SEMIASSE MAGGIORE ORBITALE")}</span><strong>${number(object.semiMajorAxisKm, 'km')}</strong></div>
     <div><span>${t("MEAN ORBITAL PERIOD","PERIODO ORBITALE MEDIO")}</span><strong>${number(object.periodDays, t("days","giorni"))}</strong></div>
     <div><span>${t("DISTANCE FROM PARENT CENTRE · JPL","DISTANZA DAL CENTRO DEL PIANETA · JPL")}</span><strong data-moon-position>${escape(moonPositionLabel(object))}</strong></div>
+    ${isModal ? `<div><span>${t("SURFACE ORIENTATION","ORIENTAMENTO DELLA SUPERFICIE")}</span><strong data-moon-orientation>${moonRotationLabel(object)}</strong></div>` : ''}
     <div><span>${t("ORBIT DIRECTION","DIREZIONE ORBITALE")}</span><strong>${object.retrograde ? t("Retrograde","Retrograda") : t("Prograde","Prograda")}</strong></div>
     </div>` : exoplanet ? `<div class="planet-measurements">
     <div><span>${t("RADIUS","RAGGIO")}</span><strong>${number(object.radiusEarth, 'R⊕')}</strong></div>
@@ -1442,6 +1451,7 @@ try {
         return;
       }
       document.querySelectorAll('[data-moon-position]').forEach(node=>{node.textContent=moonPositionLabel(object);});
+      document.querySelectorAll('[data-moon-orientation]').forEach(node=>{node.textContent=moonRotationLabel(object);});
       document.querySelectorAll('[data-moon-kernel]').forEach(node=>{node.textContent=object.moonState?.kernel?.toUpperCase() || '';});
       document.querySelectorAll('[data-moon-note]').forEach(node=>{node.textContent=object.positionNote;});
     },

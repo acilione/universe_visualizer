@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { moonOrientationKind, moonRotationDays, setMoonOrientation } from './moon-orientation.js';
 import officialSurfaces from './official-surfaces.json' with { type: 'json' };
 import { solarObservation, solarPhotosphereAppearance, createSolarPhotosphere } from './solar-photosphere.js';
 import { BODY_SHAPES, BODY_SHAPE_SOURCE, bodyShapeScale, SATURN_RINGS, URANUS_RINGS, SATURN_RING_SOURCE, URANUS_RING_SOURCE } from './body-shape-data.js';
@@ -48,8 +49,8 @@ export function getBodyAppearance(object) {
     shape: shape ? 'reference-ellipsoid' : 'sphere',
     shapeSource: shape ? BODY_SHAPE_SOURCE : null,
     radiiKm: shape?.radiiKm || null,
-    shapeNote: shape ? 'NASA/JPL reference ellipsoid; terrain relief is not modelled. Orientation and body sizes are schematic.' : 'Display sphere; shape is not resolved.',
-    shapeNoteIt: shape ? 'Ellissoide di riferimento NASA/JPL; rilievo del terreno non modellato. Orientamento e dimensioni dei corpi schematici.' : 'Sfera di visualizzazione; forma non risolta.',
+    shapeNote: shape ? 'NASA/JPL reference ellipsoid; terrain relief is not modelled. Displayed body sizes are schematic.' : 'Display sphere; shape is not resolved.',
+    shapeNoteIt: shape ? 'Ellissoide di riferimento NASA/JPL; rilievo del terreno non modellato. Dimensioni visualizzate schematiche.' : 'Sfera di visualizzazione; forma non risolta.',
   };
   if (object.id === 'sun') return { ...base, ...solarPhotosphereAppearance() };
   if (object.bodyKind === 'star') return {
@@ -134,6 +135,8 @@ const atmosphereFragment = `
 
 function ellipsoidGeometry(radius, id, segments = 80) {
   const geometry = new THREE.SphereGeometry(radius, segments, segments / 2);
+  // These two mosaics store longitude zero at the seam (USGS maps in DATA_MOONS.md).
+  if (id === 'europa' || id === 'ariel') geometry.rotateY(Math.PI);
   geometry.scale(...bodyShapeScale(id));
   geometry.computeBoundingSphere();
   return geometry;
@@ -497,6 +500,14 @@ function loadModel(file) {
   return models.get(file);
 }
 
+// Rigid rotations from each native visualization mesh into our IAU body axes.
+// Mars Express/NAIF shape fits and the USGS Mimas mosaic are documented in DATA_MOONS.md.
+const nativeToBody = {
+  phobos: new THREE.Quaternion(0.0012136, 0.7143169, -0.0004978, 0.6998211).normalize(),
+  deimos: new THREE.Quaternion(0.0204606, 0.7024438, -0.7102328, 0.0415155).normalize(),
+  mimas: new THREE.Quaternion(-0.006062, -0.682896, -0.005200, 0.730472).normalize(),
+};
+
 function attachOfficialModel(group, mesh, appearance, radius) {
   group.userData.modelLoadStatus = 'ellipsoid';
   group.userData.modelReady = Promise.resolve(false);
@@ -507,6 +518,8 @@ function attachOfficialModel(group, mesh, appearance, radius) {
   group.userData.modelReady = loadModel(appearance.model).then(data => {
     if (disposed) return false;
     const geometry = createOfficialBodyGeometry(data, radius);
+    const alignment = nativeToBody[group.userData.bodyId];
+    if (alignment) geometry.applyQuaternion(alignment);
     mesh.geometry.dispose();
     mesh.geometry = geometry;
     if (appearance.map) {
@@ -547,8 +560,7 @@ export function createPlanetVisual(object) {
   Object.assign(surface.userData, {
     rotationPeriodHours: shape?.rotationPeriodHours || null,
     tidallyLocked: shape?.tidallyLocked || false,
-    // Moon orbits are static schematic phases: do not break their tidal locks.
-    staticOrientation: moon || !shape,
+    staticOrientation: moon ? moonOrientationKind(object) === 'unknown' : !shape,
   });
 
   let material;
@@ -602,7 +614,7 @@ export function createPlanetVisual(object) {
   }
   attachOfficialModel(group, mesh, appearance, radius);
   if (object.id === 'earth') surface.rotation.y = -.3;
-  if (moon && shape?.tidallyLocked && Number.isFinite(object.phase)) surface.rotation.y = Math.PI - object.phase;
+  if (moon) setMoonOrientation(axialTilt.quaternion, object, moonRotationDays(Date.now()));
 
   // Clouds are a separate shell only when the surface source provides a matching
   // cloud-free image and a traceable cloud alpha map. Never double-bake clouds.
